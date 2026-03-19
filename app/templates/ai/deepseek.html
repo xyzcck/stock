@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    {% include 'components/head.html' %}
+    <title>新对话</title>
+</head>
+<body>
+    <div class="container">
+        {% include 'components/sidebar.html' %}
+        <div class="main-content">
+            <div id="deepseek" class="content-section active">
+                <div class="header">
+                    <h3>新对话</h3>
+                </div>
+                <div class="chat-container">
+                    <div class="chat-message bot">我是 DeepSeek，很高兴见到你！</div>
+                    <div class="chat-message user">请输入问题：</div>
+                </div>
+                <div class="input-container">
+                    <input type="text" placeholder="给 DeepSeek 发送消息" onkeydown="handleEnter(event)" />
+                    <button onclick="sendMessage()">发送</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/stock.js"></script> <!-- 使用相同的JS文件 -->
+    <script>
+        function sendMessage() {
+            const inputField = document.querySelector('.input-container input');
+            const chatContainer = document.querySelector('.chat-container');
+            const message = inputField.value.trim();
+            if (message) {
+                const newMessage = document.createElement('div');
+                newMessage.className = 'chat-message user';
+                newMessage.textContent = message;
+                chatContainer.appendChild(newMessage);
+                inputField.value = '';
+
+                // 发送消息到后端
+                fetch('/deepseek/deepseekchat/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ message: message })
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.error) {
+                        const errorMessage = document.createElement('div');
+                        errorMessage.className = 'chat-message bot error';
+                        errorMessage.textContent = '错误: ' + data.error;
+                        chatContainer.appendChild(errorMessage);
+                    } else {
+                        const botResponse = document.createElement('div');
+                        botResponse.className = 'chat-message bot';
+                        botResponse.textContent = data.response; // 假设后端返回的响应字段为 'response'
+                        chatContainer.appendChild(botResponse);
+                    }
+                    chatContainer.scrollTop = chatContainer.scrollHeight;
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    const errorMessage = document.createElement('div');
+                    errorMessage.className = 'chat-message bot error';
+                    errorMessage.textContent = '发生错误: ' + error.message;
+                    chatContainer.appendChild(errorMessage);
+                    chatContainer.scrollTop = chatContainer.scrollHeight;
+                });
+            }
+        }
+
+        function handleEnter(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault(); // 阻止默认的表单提交行为（如果有的话）
+                sendMessage();
+            }
+        }
+    </script>
+</body>
+</html>

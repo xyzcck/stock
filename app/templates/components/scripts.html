@@ -1,0 +1,93 @@
+<!-- templates/components/scripts.html -->
+<!-- 核心运行时脚本 -->
+<script src="/static/js/runtime-config.js"></script>
+<script src="/static/js/stock.js"></script>
+<!-- 第三方库 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.2/echarts.min.js"
+        integrity="sha512-...（实际完整性哈希）"
+        crossorigin="anonymous"
+        defer></script>
+
+<!-- 公共工具 -->
+<script src="/static/js/utils.js" type="module"></script>
+
+<!-- 按需加载系统 -->
+<script type="module">
+  // 动态加载页面所需脚本
+  const pageScripts = {
+    '/index': ['/static/js/chart-loader.js'],
+    '/fund/*': ['/static/js/fund-common.js'],
+    '/stock/*': ['/static/js/stock-analytics.js']
+  }
+
+  // 匹配当前路径
+  const currentPath = window.location.pathname;
+  const scriptsToLoad = [];
+
+  Object.entries(pageScripts).forEach(([pattern, scripts]) => {
+    if (new RegExp(pattern.replace('*', '.*'))).test(currentPath)) {
+      scriptsToLoad.push(...scripts);
+    }
+  });
+
+  // 动态加载脚本
+  Promise.all(
+    scriptsToLoad.map(src => import(src).catch(e => console.error(`模块加载失败: ${src}`, e)))
+  ).then(() => {
+    console.debug('所有动态脚本加载完成');
+  });
+</script>
+
+<!-- 公共组件脚本 -->
+<script type="module">
+  // 侧边栏交互
+  window.toggleMenu = function(link) {
+    const parent = link.closest('.sidebar-dropdown');
+    const dropdown = parent.querySelector('.dropdown-content');
+
+    // 关闭其他菜单的逻辑
+    document.querySelectorAll('.dropdown-content.show').forEach(openDropdown => {
+      if (openDropdown !== dropdown) {
+        openDropdown.classList.remove('show');
+        openDropdown.previousElementSibling.querySelector('i').classList.remove('active');
+      }
+    });
+
+    // 切换当前菜单
+    dropdown.classList.toggle('show');
+    link.querySelector('i').classList.toggle('active');
+
+    // 点击外部关闭逻辑
+    const clickHandler = e => {
+      if (!parent.contains(e.target)) {
+        dropdown.classList.remove('show');
+        link.querySelector('i').classList.remove('active');
+        document.removeEventListener('click', clickHandler);
+      }
+    };
+
+    if (dropdown.classList.contains('show')) {
+      document.addEventListener('click', clickHandler);
+    }
+  }
+</script>
+
+<!-- 错误监控 -->
+<script>
+window.addEventListener('error', function(e) {
+  fetch('/log/error', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      message: e.message,
+      stack: e.stack,
+      url: location.href
+    })
+  });
+});
+</script>
+
+<!-- 旧版浏览器支持 -->
+<script nomodule src="/static/js/legacy-bundle.js"></script>
+
+{% block page_scripts %}{% endblock %}

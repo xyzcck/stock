@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% include 'components/head.html' %}
+    <title>fundtrain</title>
+   <script src="/static/js/echarts.min.js"></script>
+</head>
+<body>
+<div class="container">
+
+    {% include 'components/sidebar.html' %}
+
+    <div class="main-content">
+        <div id="home" class="content-section active">
+            <div class="header">
+                <h3>首页</h3>
+            </div>
+            <div class="selectors">
+                <div class="selector">
+                    <label for="code-selector">Code:</label>
+                    <select id="code-selector" onchange="generateChart(this.value)">
+                        <option value="562510" selected>562510</option>
+                        <option value="515210">515210</option>
+                        <option value="159688">159688</option>
+                        <option value="510050">510050</option>
+                        <option value="510300">510300</option>
+                        <option value="159949">159949</option>
+                    </select>
+                </div>
+                <div class="selector">
+                    <label for="rate-selector">Rate:</label>
+                    <select id="rate-selector" onchange="generateChart(this.value)">
+                        <option value="0.97-1.01854" selected>0.97-1.01854</option>
+                        <option value="0.98146-1.01854">0.98146-1.01854</option>
+                        <option value="0.98146-1.03">0.98146-1.03</option>
+                        <option value="0.97-1.03">0.97-1.03</option>
+                        <option value="0.97-1.05">0.97-1.05</option>
+                        <option value="0.95-1.03">0.95-1.03</option>
+                    </select>
+                </div>
+            </div>
+            <div id="bar-chart" style="height: 400px;"></div>
+
+            <!-- 新增的筛选项和折线图 -->
+            <div class="selectors">
+                <div class="selector">
+                    <label for="code-selector2">Code:</label>
+                    <select id="code-selector2" onchange="generateChart2(this.value)">
+                        <option value="562510" selected>562510</option>
+                        <option value="515210">515210</option>
+                        <option value="159688">159688</option>
+                        <option value="510050">510050</option>
+                        <option value="510300">510300</option>
+                        <option value="159949">159949</option>
+                    </select>
+                </div>
+                <div class="selector">
+                    <label for="rate-selector2">Rate:</label>
+                    <select id="rate-selector2" onchange="generateChart2(this.value)">
+                        <option value="0.97-1.01854" selected>0.97-1.01854</option>
+                        <option value="0.98146-1.01854">0.98146-1.01854</option>
+                        <option value="0.98146-1.03">0.98146-1.03</option>
+                        <option value="0.97-1.03">0.97-1.03</option>
+                        <option value="0.97-1.05">0.97-1.05</option>
+                        <option value="0.95-1.03">0.95-1.03</option>
+                    </select>
+                </div>
+            </div>
+            <div id="bar-chart2" style="height: 400px;"></div>
+        </div>
+        <!-- 其他内容区域 -->
+    </div>
+</div>
+
+<script src="/static/js/stock.js"></script>
+<script>
+    // 确保在页面加载时只显示首页内容
+    document.addEventListener('DOMContentLoaded', () => {
+        showContent('home');
+        initBarChart();
+        initBarChart2(); // 初始化第二个折线图
+    });
+
+    // 展开和收起功能
+    function toggleDropdown(id) {
+        const dropdown = document.getElementById(id);
+        if (dropdown.style.display === 'block') {
+            dropdown.style.display = 'none';
+        } else {
+            dropdown.style.display = 'block';
+        }
+    }
+
+    // 导航到指定页面
+    function navigateTo(page) {
+        if (page === 'funddone') {
+            window.location.href = '/fund/funddone';
+        } else {
+            // 处理其他页面的逻辑
+            showContent(page);
+        }
+    }
+
+    // 显示对应的内容
+    function showContent(sectionId) {
+        // 隐藏所有内容区域
+        const sections = document.querySelectorAll('.content-section');
+        sections.forEach(section => {
+            section.classList.remove('active');
+        });
+
+        // 显示选中的内容区域
+        const selectedSection = document.getElementById(sectionId);
+        if (selectedSection) {
+            selectedSection.classList.add('active');
+        }
+    }
+
+    // 初始化折线图
+    function initBarChart() {
+        // 基于准备好的dom，初始化echarts实例
+        var myChart = echarts.init(document.getElementById('bar-chart'));
+
+        // 获取数据
+        fetch('/fund/done/query/code')
+            .then(response => response.json())
+            .then(data => {
+                // 指定图表的配置项和数据
+                var option = {
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: {   // 坐标轴指示器配置项
+                            type: 'cross' // 默认为 'line'，可选值有 'line'、'shadow'、'cross'
+                        },
+                        formatter: function (params) {
+                            var result = '';
+                            params.forEach(function (item) {
+                                result += item.seriesName + ': ' + item.value +'/'+ item.data.bs + '<br/>';
+                                result += '金额/数量: ' + item.data.amount +'/'+ item.data.total_num + '<br/>';
+                                result += '收益: ' + item.data.profit + '<br/>';
+                                });
+                            return result;
+                        }
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: data.xDate
+                    },
+                    yAxis: {
+                        name: 'price',
+                        type: 'value',
+                        scale: true // 根据数据范围自动缩放y轴
+                    },
+                    series: [
+                        {
+                            data: data.yPrice.map((price, index) => ({
+                                value: price,
+                                bs: data.buy_sell[index],
+                                amount:data.total_amount[index],
+                                profit: data.profit[index],
+                                total_num: data.total_num[index]
+                            })),
+                            type: 'line',
+                            name: 'price',
+                        }
+                    ]
+                };
+
+                // 使用刚指定的配置项和数据显示图表。
+                myChart.setOption(option);
+            })
+            .catch(error => {
+                console.error('获取数据失败:', error);
+            });
+    }
+
+    // 初始化第二个折线图
+    function initBarChart2() {
+        // 基于准备好的dom，初始化echarts实例
+        var myChart2 = echarts.init(document.getElementById('bar-chart2'));
+
+        // 获取数据
+        fetch('/fund/done/query/code') // 假设第二个图表的数据获取方式相同，如果不同请修改URL
+            .then(response => response.json())
+            .then(data => {
+                // 指定图表的配置项和数据
+                var option2 = {
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: {   // 坐标轴指示器配置项
+                            type: 'cross' // 默认为 'line'，可选值有 'line'、'shadow'、'cross'
+                        },
+                        formatter: function (params) {
+                            var result = '';
+                            params.forEach(function (item) {
+                                result += item.seriesName + ': ' + item.value +'/'+ item.data.bs + '<br/>';
+                                result += '金额/数量: ' + item.data.amount +'/'+ item.data.total_num + '<br/>';
+                                result += '收益: ' + item.data.profit + '<br/>';
+                                });
+                            return result;
+                        }
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: data.xDate
+                    },
+                    yAxis: {
+                        name: 'price',
+                        type: 'value',
+                        scale: true // 根据数据范围自动缩放y轴
+                    },
+                    series: [
+                        {
+                            data: data.yPrice.map((price, index) => ({
+                                value: price,
+                                bs: data.buy_sell[index],
+                                amount:data.total_amount[index],
+                                profit: data.profit[index],
+                                total_num: data.total_num[index]
+                            })),
+                            type: 'line',
+                            name: 'price',
+                        }
+                    ]
+                };
+
+                // 使用刚指定的配置项和数据显示图表。
+                myChart2.setOption(option2);
+            })
+            .catch(error => {
+                console.error('获取数据失败:', error);
+            });
+    }
+
+    // 根据选项生成折线图
+    function generateChart() {
+        const rateSelector = document.getElementById('rate-selector');
+        const codeSelector = document.getElementById('code-selector');
+
+        const rate = rateSelector.value;
+        const code = codeSelector.value;
+
+        const chartDom = document.getElementById('bar-chart');
+        const myChart = echarts.init(chartDom);
+
+        // 获取数据
+        fetch(`/fund/done/query/code?rate=${rate}&code=${code}`)
+            .then(response => response.json())
+            .then(data => {
+                console.log('获取到的数据:', data); // 打印数据以确认数据格式
+
+                const xDate = data.xDate;
+                const yPrice = data.yPrice;
+
+                const chartOption = {
+                    xAxis: {
+                        type: 'category',
+                        data: xDate
+                    },
+                    yAxis: {
+                        type: 'value',
+                        name: 'price'
+                    },
+                    series: [
+                        {
+                            data: data.yPrice.map((price, index) => ({
+                                value: price,
+                                bs: data.buy_sell[index],
+                                amount:data.total_amount[index],
+                                profit: data.profit[index],
+                                total_num: data.total_num[index]
+                            })),
+                            type: 'line',
+                            name: 'price',
+                        }
+                    ]
+                };
+
+                // 更新图表
+                myChart.setOption(chartOption);
+            })
+            .catch(error => {
+                console.error('获取数据失败:', error);
+            });
+    }
+    // 根据选项生成折线图2
+    function generateChart2() {
+        const rateSelector2 = document.getElementById('rate-selector2');
+        const codeSelector2 = document.getElementById('code-selector2');
+
+        const rate2 = rateSelector2.value;
+        const code2 = codeSelector2.value;
+
+        const chartDom = document.getElementById('bar-chart2');
+        const myChart = echarts.init(chartDom);
+
+        // 获取数据
+        fetch(`/fund/done/query/code?rate=${rate2}&code=${code2}`)
+            .then(response => response.json())
+            .then(data => {
+                console.log('获取到的数据:', data); // 打印数据以确认数据格式
+
+                const xDate = data.xDate;
+                const yPrice = data.yPrice;
+
+                const chartOption = {
+                    xAxis: {
+                        type: 'category',
+                        data: xDate
+                    },
+                    yAxis: {
+                        type: 'value',
+                        name: 'price'
+                    },
+                    series: [
+                        {
+                            data: data.yPrice.map((price, index) => ({
+                                value: price,
+                                bs: data.buy_sell[index],
+                                amount:data.total_amount[index],
+                                profit: data.profit[index],
+                                total_num: data.total_num[index]
+                            })),
+                            type: 'line',
+                            name: 'price',
+                        }
+                    ]
+                };
+
+                // 更新图表
+                myChart.setOption(chartOption);
+            })
+            .catch(error => {
+                console.error('获取数据失败:', error);
+            });
+    }
+</script>
+</body>
+</html>

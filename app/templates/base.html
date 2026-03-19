@@ -1,0 +1,16 @@
+<!-- templates/base.html -->
+<!DOCTYPE html>
+<html>
+<head>
+    {% include "components/head.html" %}
+</head>
+<body>
+    <div class="container">
+        {% include "components/sidebar.html" %}
+        <div class="main-content">
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+    {% include "components/scripts.html" %}
+</body>
+</html>

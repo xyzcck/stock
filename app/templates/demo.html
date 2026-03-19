@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>stock</title>
+    <link rel="stylesheet" href="/static/css/stock.css">
+    <script src="/static/js/echarts.min.js"></script>
+</head>
+<body>
+<div class="container">
+    <div class="sidebar">
+        <a href="/index" class="sidebar-link active">首页</a>
+        <div class="sidebar-dropdown">
+            <a href="#" class="sidebar-link dropdown-toggle" onclick="toggleDropdown('fund-dropdown')">fund <i class="fas fa-caret-down"></i></a>
+            <div id="fund-dropdown" class="dropdown-content">
+                <a href="/fund/funddone" class="sidebar-link">funddone</a>
+                <a href="/fund/funddata" class="sidebar-link">funddata</a>
+                <a href="/fund/fundbase" class="sidebar-link">fundbase</a>
+                <a href="/fund/fundrate" class="sidebar-link">fundrate</a>
+            </div>
+        </div>
+        <a href="/stock/stocknews" class="sidebar-link">stock</a>
+    </div>
+    <div class="main-content">
+        <div id="home" class="content-section active">
+            <div class="header">
+                <h3>首页</h3>
+            </div>
+            <p>这里是首页的内容。</p>
+            <div id="bar-chart" style="width: 600px; height: 400px;"></div>
+        </div>
+        <!-- 其他内容区域 -->
+    </div>
+</div>
+
+<script src="/static/js/stock.js"></script>
+<script>    // 确保在页面加载时只显示首页内容
+    document.addEventListener('DOMContentLoaded', () => {
+        showContent('home');
+        initBarChart();
+    });
+
+    // 展开和收起功能
+    function toggleDropdown(id) {
+        const dropdown = document.getElementById(id);
+        if (dropdown.style.display === 'block') {
+            dropdown.style.display = 'none';
+        } else {
+            dropdown.style.display = 'block';
+        }
+    }
+
+    // 导航到指定页面
+    function navigateTo(page) {
+        if (page === 'funddone') {
+            window.location.href = '/fund/funddone';
+        } else {
+            // 处理其他页面的逻辑
+            showContent(page);
+        }
+    }
+
+    // 显示对应的内容
+    function showContent(sectionId) {
+        // 隐藏所有内容区域
+        const sections = document.querySelectorAll('.content-section');
+        sections.forEach(section => {
+            section.classList.remove('active');
+        });
+
+        // 显示选中的内容区域
+        const selectedSection = document.getElementById(sectionId);
+        if (selectedSection) {
+            selectedSection.classList.add('active');
+        }
+    }
+
+     // 初始化折线图
+    function initBarChart() {
+        // 基于准备好的dom，初始化echarts实例
+        var myChart = echarts.init(document.getElementById('bar-chart'));
+
+        // 获取数据
+        fetch('/fund/done/query/code')
+            .then(response => response.json())
+            .then(datas => {
+                // 指定图表的配置项和数据
+                var option = {
+                    title: {
+                        text: '趋势'
+                    },
+                    tooltip: {
+                        trigger: 'axis'
+                    },
+                    legend: {
+                        data: Object.keys(datas)
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: datas[Object.keys(datas)[0]].xAxisData
+                    },
+                    yAxis: {
+                        name: '价格',
+                        type: 'value',
+                        scale: true // 根据数据范围自动缩放y轴
+                    },
+                    series: Object.keys(datas).map(key => ({
+                        name: key,
+                        type: 'line',
+                        data: datas[key].seriesData.map(Number) // 将字符串转换为数字
+                    }))
+                };
+
+                // 使用刚指定的配置项和数据显示图表。
+                myChart.setOption(option);
+            })
+            .catch(error => {
+                console.error('获取数据失败:', error);
+            });
+    }
+</script>
+</body>
+</html>

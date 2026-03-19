@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>小红书内容爬取</title>
+</head>
+<body>
+    <div style="margin: 20px;">
+        <input type="text"
+               id="inputText"
+               placeholder="请输入关键词，以英文逗号分隔，如：全职,兼职,xyz"
+               style="padding: 8px; width: 300px; margin-right: 10px;">
+
+        <button type="button"
+                onclick="onGenerate()"
+                style="padding: 8px 16px; background-color: #4CAF50; color: white; border: none; border-radius: 4px;">
+            生成
+        </button>
+    </div>
+
+    <script>
+        function onGenerate() {
+            const keyword = document.getElementById('inputText').value;
+            const btn = event.target;
+            btn.disabled = true;
+            btn.innerHTML = '生成中...';
+
+            if (!keyword.trim()) {
+               alert('请输入有效关键词');
+               return;
+            }
+
+            // 发起GET请求
+            fetch(`/redbook/genarate?keyword=${encodeURIComponent(keyword)}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('网络响应异常');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('响应数据：', data);
+                    alert('生成成功！');
+                    // 此处可添加数据处理逻辑
+                })
+                .catch(error => {
+                    console.error('请求失败：', error);
+                    alert('生成失败：' + error.message);
+                })
+                .finally(() => {
+                   btn.disabled = false;
+                   btn.innerHTML = '生成';
+               });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/html">
+<head>
+    {% include 'components/head.html' %}
+    <title>fund</title>
+</head>
+<body>
+    <div class="container">
+        {% include 'components/sidebar.html' %}
+        <div class="main-content">
+            <div id="funddone" class="content-section active">
+                <div class="header">
+                    <h3>funddone</h3>
+                </div>
+                <div class="query-form">
+                    <div class="form-group">
+                        <label for="date">日期:</label>
+                        <input type="date" id="date" name="date">
+                    </div>
+                    <div class="form-group">
+                        <label for="code">代码:</label>
+                        <select id="code" name="code">
+<!--                            <option value="">请选择代码</option>-->
+                            <option value="562510">562510</option>
+                            <option value="515210">515210</option>
+                            <option value="159688">159688</option>
+                            <option value="510050">510050</option>
+                            <option value="510300">510300</option>
+                            <option value="159949">159949</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="rate_code">区间:</label>
+                        <select id="rate_code" name="rate_code">
+                            <option value="">请选择区间</option>
+                            <option value="0.97-1.01854">0.97-1.01854</option>
+                            <option value="0.98146-1.01854">0.98146-1.01854</option>
+                            <option value="0.98146-1.03">0.98146-1.03</option>
+                            <option value="0.97-1.03">0.97-1.03</option>
+                            <option value="0.97-1.05">0.97-1.05</option>
+                            <option value="0.95-1.03">0.95-1.03</option>
+<!--                            <option value="0.95-1.05">0.95-1.05</option>-->
+<!--                            <option value="0.95-1.07">0.95-1.07</option>-->
+<!--                            <option value="0.93-1.05">0.93-1.05</option>-->
+<!--                            <option value="0.93-1.07">0.93-1.07</option>-->
+                        </select>
+                    </div>
+                    <div class="button-container">
+                        <button onclick="queryData()">查询</button>
+                        <button onclick="resetForm()" class="reset-button">重置</button>
+                    </div>
+                </div>
+                <div class="button-container">
+                    <button onclick="calculateData()" class="calculate-button">计算</button>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>代码</th>
+                            <th>日期</th>
+                            <th>价格</th>
+                            <th>买卖</th>
+                            <th>收益</th>
+                            <th>区间</th>
+                            <th>上限</th>
+                            <th>下限</th>
+<!--                            <th>均价(B)</th>-->
+                            <th>总数量</th>
+<!--                            <th>总金额</th>-->
+                            <th>创建时间</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- 这里可以动态生成表格内容 -->
+                    </tbody>
+                </table>
+                <div class="pagination">
+                    <span id="totalRecords">共 0 条</span> <!-- 新增的元素 -->
+                    <a href="#" onclick="changePage(1)">首页</a>
+                    <a href="#" onclick="changePage(currentPage - 1)" id="prevPage">上一页</a>
+                    <a href="#" class="active" id="currentPage">1</a>
+                    <a href="#" onclick="changePage(currentPage + 1)" id="nextPage">下一页</a>
+                    <a href="#" onclick="changePage(totalPages)">尾页</a>
+                    <input type="text" id="gotoPage" placeholder="页" onkeypress="if(event.keyCode==13) changePage(this.value)" style="width: 50px;">
+<!--                    <label for="per_page">每页显示条数:</label>-->
+                    <select id="per_page" name="per_page" onchange="queryData()">
+                        <option value="10">10条/页</option>
+                        <option value="15">15条/页</option>
+                        <option value="20">20条/页</option>
+                        <option value="30">30条/页</option>
+                        <option value="50">50条/页</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 抽屉式弹框 -->
+    <div id="drawer" class="drawer">
+        <div class="drawer-content">
+            <div class="drawer-header">
+                <h3>计算fund操作记录</h3>
+                <button onclick="closeDrawer()" class="close-button">X</button>
+            </div>
+            <div class="drawer-body">
+                <div class="form-group">
+                    <label for="drawer-code">代码:</label>
+                    <select id="drawer-code" name="drawer-code">
+                        <option value="562510">562510</option>
+                        <option value="515210">515210</option>
+                        <option value="159688">159688</option>
+                        <option value="510050">510050</option>
+                        <option value="510300">510300</option>
+                        <option value="159949">159949</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="quantity">数量:</label>
+                    <input type="number" id="quantity" name="quantity" value="10000" aria-label="输入数量" required>
+                </div>
+                <div class="form-group">
+                    <label for="start-date">开始时间:</label>
+                    <input type="date" id="start-date" name="start-date">
+                </div>
+                <div class="form-group">
+                    <label for="end-date">结束时间:</label>
+                    <input type="date" id="end-date" name="end-date">
+                </div>
+                <div class="form-group">
+                    <label>是否重新计算:</label>
+                    <div class="radio-group" style="display: flex; align-items: center;">
+                        <label for="recalculate-yes">
+                            <input type="radio" id="recalculate-yes" name="recalculate" value="True">是
+                        </label>
+                        <label for="recalculate-no">
+                            <input type="radio" id="recalculate-no" name="recalculate" value="False" checked>否
+                        </label>
+                    </div>
+                </div>
+                <div class="button-container">
+                    <button onclick="submitCalculation()">提交计算</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/stock.js"></script>
+    <script>
+        let currentPage = 1;
+        let totalPages = 1;
+        let perPage = 10;
+
+        function queryData(page = 1) {
+            const date = document.getElementById('date').value;
+            const rate_code = document.getElementById('rate_code').value;
+            const code = document.getElementById('code').value;
+            perPage = parseInt(document.getElementById('per_page').value);
+
+            fetch(`/fund/done/query?date=${date}&rate_code=${rate_code}&code=${code}&page=${page}&per_page=${perPage}`)
+                .then(response => response.json())
+                .then(data => {
+                    // 更新表格内容
+                    const tbody = document.querySelector('#funddone table tbody');
+                    tbody.innerHTML = '';
+                    data.data.forEach(item => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${item[0]}</td>
+                            <td>${item[1]}</td>
+                            <td>${item[2]}</td>
+                            <td>${item[3]}</td>
+                            <td>${item[4]}</td>
+                            <td>${item[5]}</td>
+                            <td>${item[6]}</td>
+                            <td>${item[7]}</td>
+<!--                            <td>${item[8]}</td>-->
+                            <td>${item[9]}</td>
+<!--                            <td>${item[10]}</td>-->
+                            <td>${item[11]}</td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+
+                    // 更新分页信息
+                    currentPage = data.current_page;
+                    totalPages = data.total_pages;
+                    document.getElementById('currentPage').innerText = currentPage;
+                    document.getElementById('prevPage').style.display = currentPage > 1 ? 'inline' : 'none';
+                    document.getElementById('nextPage').style.display = currentPage < totalPages ? 'inline' : 'none';
+
+                    // 更新总数信息
+                    document.getElementById('totalRecords').innerText = `共 ${data.total_count} 条`;
+                });
+        }
+
+        function changePage(page) {
+            if (page < 1 || page > totalPages) return;
+            queryData(page);
+        }
+
+        function resetForm() {
+            document.getElementById('date').value = '';
+            document.getElementById('rate_code').value = '';
+            document.getElementById('code').value = '';
+            document.getElementById('per_page').value = '10';
+            queryData();
+        }
+
+        // 确保在页面加载时调用 queryData 函数
+        document.addEventListener('DOMContentLoaded', () => {
+            showContent('funddone');
+            queryData();
+        });
+
+        function openDrawer() {
+            document.getElementById('drawer').classList.add('open');
+        }
+
+        function closeDrawer() {
+            document.getElementById('drawer').classList.remove('open');
+        }
+
+        function submitCalculation() {
+            const code = document.getElementById('drawer-code').value;
+            const quantity = document.getElementById('quantity').value;
+            const start_date = document.getElementById('start-date').value;
+            const end_date = document.getElementById('end-date').value;
+            const recalculate = document.querySelector('input[name="recalculate"]:checked').value;
+
+            // 构建请求参数
+            const params = new URLSearchParams({
+                code: code,
+                quantity: quantity,
+                start_date: start_date,
+                end_date: end_date,
+                recalculate: recalculate
+            });
+
+            // 发送请求到 /fund/done/calculate 接口
+            fetch(`/fund/done/calculate?${params}`)
+                .then(response => response.json())
+                .then(data => {
+                    // 将获取的数据存储在 data 变量中
+                    console.log('计算结果:', data);
+                    // 在这里可以对 data 进行其他处理
+                })
+                .catch(error => {
+                    console.error('计算失败:', error);
+                });
+
+            closeDrawer();
+        }
+
+        // 修改计算按钮的onclick事件
+        document.querySelector('.calculate-button').setAttribute('onclick', 'openDrawer()');
+
+
+    </script>
+</body>
+</html>

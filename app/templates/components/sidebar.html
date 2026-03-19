@@ -1,0 +1,53 @@
+<!-- templates/sidebar.html -->
+<div class="sidebar">
+    <a href="/index" class="sidebar-link active">首页</a>
+
+    <!-- Fund 下拉菜单 -->
+    <div class="sidebar-dropdown">
+        <a href="#" class="sidebar-link dropdown-toggle" onclick="toggleMenu(this)">
+            fund <i class="fas fa-caret-down"></i>
+        </a>
+        <div class="dropdown-content">
+            <a href="/fund/etf" class="sidebar-link">etf</a>
+            <a href="/fund/etfactual" class="sidebar-link">etfactual</a>
+            <a href="/fund/funddone" class="sidebar-link">funddone</a>
+            <a href="/fund/fundtrain" class="sidebar-link">fundtrain</a>
+        </div>
+    </div>
+
+    <!-- Stock 下拉菜单 -->
+    <div class="sidebar-dropdown">
+        <a href="#" class="sidebar-link dropdown-toggle" onclick="toggleMenu(this)">
+            stock <i class="fas fa-caret-down"></i>
+        </a>
+        <div class="dropdown-content">
+            <a href="/stock/stocknews" class="sidebar-link">stocknews</a>
+            <a href="/stock/newswords" class="sidebar-link">newswords</a>
+            <a href="/stock/stockeffect" class="sidebar-link">效应趋势</a>
+            <a href="/stock/stockexpectationprice" class="sidebar-link">stockexpprice</a>
+        </div>
+    </div>
+
+    <!-- 微博 下拉菜单 -->
+    <div class="sidebar-dropdown">
+        <a href="#" class="sidebar-link dropdown-toggle" onclick="toggleMenu(this)">
+            微博 <i class="fas fa-caret-down"></i>
+        </a>
+        <div class="dropdown-content">
+            <a href="/weibo/hotsearchentertainment" class="sidebar-link">文娱热搜</a>
+        </div>
+    </div>
+
+    <!-- AI 下拉菜单 -->
+    <div class="sidebar-dropdown">
+        <a href="#" class="sidebar-link dropdown-toggle" onclick="toggleMenu(this)">
+            AI <i class="fas fa-caret-down"></i>
+        </a>
+        <div class="dropdown-content">
+            <a href="/ai/deepseekchat" class="sidebar-link">deepseek</a>
+            <a href="/ai/qwenreasoning" class="sidebar-link">qwen(32B)</a>
+        </div>
+    </div>
+
+<!--    <a href="/ai/deepseekchat" class="sidebar-link">ai</a>-->
+</div>

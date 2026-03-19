@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>三组数据趋势对比</title>
+    <script src="https://cdn.staticfile.org/echarts/5.4.0/echarts.min.js"></script>
+</head>
+<body>
+    <div id="main" style="width: 1000px; height: 600px;"></div>
+
+    <script>
+        var myChart = echarts.init(document.getElementById('main'));
+
+        var yangData = [
+            ['2025-01-01', 13, 'B'],
+            ['2025-01-10', 15, 'S'],
+            ['2025-01-27', 11, 'B'],
+            ['2025-02-13', 22, 'B']
+        ];
+
+        var kangData = [
+            ['2025-01-01', 6, 'B'],
+            ['2025-01-16', 3, 'S'],
+            ['2025-01-29', 9, 'B'],
+            ['2025-02-07', 10, 'S']
+        ];
+
+        var xingData = [
+            ['2025-01-01', 21, 'B'],
+            ['2025-01-13', 22, 'S'],
+            ['2025-01-29', 35, 'B'],
+            ['2025-02-17', 16, 'S']
+        ];
+
+        var option = {
+            title: { text: '三组数据趋势对比' },
+            tooltip: {
+                trigger: 'axis',
+                formatter: function (params) {
+                    // 获取并格式化日期
+                    const dateStr = echarts.format.formatTime('yyyy-MM-dd', params[0].axisValue);
+                    let res = dateStr;  // 使用格式化后的日期
+
+                    params.forEach(item => {
+                        res += `<br/>${item.marker} ${item.seriesName}: ${item.value[1]} (${item.value[2]})`;
+                    });
+                    return res;
+                }
+            },
+            legend: {
+                data: ['yang', 'kang', 'xing'],
+                left: 'center', // 图例位置居中
+                top: 'top'      // 改为顶部显示（默认距离顶部 0px）
+            },
+            xAxis: {
+                type: 'time',
+                name: '日期',
+                axisLabel: {
+                    formatter: function (value) {
+                        // 使用 ECharts 内置日期格式器
+                        return echarts.format.formatTime('yyyy-MM-dd', value);
+                    }
+                }
+            },
+            yAxis: {
+                type: 'value',
+                name: '数值'
+            },
+            series: [
+                {
+                    name: 'yang',
+                    type: 'line',
+                    data: yangData,
+                    smooth: true,
+                    symbolSize: 8,
+                    lineStyle: { width: 2 }
+                },
+                {
+                    name: 'kang',
+                    type: 'line',
+                    data: kangData,
+                    smooth: true,
+                    symbolSize: 8,
+                    lineStyle: { width: 2 }
+                },
+                {
+                    name: 'xing',
+                    type: 'line',
+                    data: xingData,
+                    smooth: true,
+                    symbolSize: 8,
+                    lineStyle: { width: 2 }
+                }
+            ],
+            color: ['#5470C6', '#91CC75', '#EE6666']  // 自定义颜色区分三条线
+        };
+
+        myChart.setOption(option);
+    </script>
+</body>
+</html>
