@@ -1,0 +1,16 @@
+# Python 3.12
+python_version = "3.12"
+
+# Core dependencies
+numpy
+pandas
+matplotlib
+requests
+
+# Optional: for data analysis
+scipy
+scikit-learn
+
+# Optional: for API integration
+fastapi
+uvicorn
