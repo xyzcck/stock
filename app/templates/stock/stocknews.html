@@ -1,162 +1,190 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     {% include 'components/head.html' %}
-    <title>stock</title>
+    <title>股票新闻</title>
 </head>
 <body>
     <div class="container">
         {% include 'components/sidebar.html' %}
         <div class="main-content">
-            <div id="stocknews" class="content-section active">
-                <div class="header">
-                    <h3>stock</h3>
-                </div>
-                <div class="query-form">
+            <div class="header">
+                <h3>📰 股票新闻</h3>
+            </div>
+            
+            <div class="query-form">
+                <div class="form-row">
                     <div class="form-group">
-                        <label for="start_time">开始时间:</label>
+                        <label for="start_time">开始时间</label>
                         <input type="datetime-local" id="start_time" name="start_time">
                     </div>
                     <div class="form-group">
-                        <label for="end_time">结束时间:</label>
+                        <label for="end_time">结束时间</label>
                         <input type="datetime-local" id="end_time" name="end_time">
                     </div>
+                </div>
+                <div class="form-row">
                     <div class="form-group">
-                        <label for="title">标题:</label>
-                        <input type="text" id="title" name="title">
+                        <label for="title">标题</label>
+                        <input type="text" id="title" name="title" placeholder="搜索标题...">
                     </div>
                     <div class="form-group">
-                        <label for="content">内容:</label>
-                        <input type="text" id="content" name="content">
-                    </div>
-                    <div class="button-container">
-                        <button onclick="queryNews()">查询</button>
-                        <button onclick="resetForm()" class="reset-button">重置</button>
+                        <label for="content">内容</label>
+                        <input type="text" id="content" name="content" placeholder="搜索内容...">
                     </div>
                 </div>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>时间</th>
-                            <th>标题</th>
-                            <th>内容</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <!-- 这里可以动态生成表格内容 -->
-                    </tbody>
-                </table>
-                <div class="pagination">
-                    <span id="totalRecords">共 0 条</span> <!-- 新增的元素 -->
-                    <a href="#" onclick="changePage(1)">首页</a>
-                    <a href="#" onclick="changePage(currentPage - 1)" id="prevPage">上一页</a>
-                    <a href="#" class="active" id="currentPage">1</a>
-                    <a href="#" onclick="changePage(currentPage + 1)" id="nextPage">下一页</a>
-                    <a href="#" onclick="changePage(totalPages)">尾页</a>
-                    <input type="text" id="gotoPage" placeholder="页" onkeypress="if(event.keyCode==13) changePage(this.value)" style="width: 50px;">
-                    <select id="per_page" name="per_page" onchange="queryNews()">
-                        <option value="10">10条/页</option>
-                        <option value="15">15条/页</option>
-                        <option value="20">20条/页</option>
-                        <option value="30">30条/页</option>
-                        <option value="50">50条/页</option>
-                    </select>
+                <div class="button-container">
+                    <button onclick="queryNews()" class="primary">
+                        <i class="fas fa-search"></i> 查询
+                    </button>
+                    <button onclick="resetForm()" class="secondary">
+                        <i class="fas fa-redo"></i> 重置
+                    </button>
                 </div>
+            </div>
+            
+            <div class="table-container">
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>时间</th>
+                                <th>标题</th>
+                                <th>内容</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            <tr class="empty-state">
+                                <td colspan="3">
+                                    <i class="fas fa-inbox"></i>
+                                    <p>暂无数据</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="pagination" id="pagination">
+                <span class="info" id="totalRecords">共 0 条</span>
+                <a href="#" onclick="changePage(1)">首页</a>
+                <a href="#" onclick="changePage(currentPage - 1)" id="prevPage">上一页</a>
+                <span class="active" id="currentPage">1</span>
+                <a href="#" onclick="changePage(currentPage + 1)" id="nextPage">下一页</a>
+                <a href="#" onclick="changePage(totalPages)" id="lastPage">尾页</a>
+                <input type="text" id="gotoPage" placeholder="页" onkeypress="if(event.keyCode==13) changePage(this.value)">
+                <select id="per_page" name="per_page" onchange="queryNews()">
+                    <option value="10">10条/页</option>
+                    <option value="15">15条/页</option>
+                    <option value="20">20条/页</option>
+                    <option value="30">30条/页</option>
+                    <option value="50">50条/页</option>
+                </select>
             </div>
         </div>
     </div>
 
-    <script src="/static/js/stock.js"></script>
     <script>
         let currentPage = 1;
         let totalPages = 1;
         let perPage = 10;
 
-
         function queryNews(page = 1) {
             const start_time = document.getElementById('start_time').value;
             const end_time = document.getElementById('end_time').value;
-            const title = document.getElementById('title').value;
-            const content = document.getElementById('content').value;
+            const title = encodeURIComponent(document.getElementById('title').value);
+            const content = encodeURIComponent(document.getElementById('content').value);
             perPage = parseInt(document.getElementById('per_page').value);
 
+            // 显示加载状态
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '<tr><td colspan="3" class="loading">加载中...</td></tr>';
+
             fetch(`/stock/stocknews/query?start_time=${start_time}&end_time=${end_time}&title=${title}&content=${content}&page=${page}&per_page=${perPage}`)
-                .then(response => response.json())
+                .then(response => {
+                    if (!response.ok) throw new Error('网络错误');
+                    return response.json();
+                })
                 .then(data => {
-                    // 更新表格内容
-                    const tbody = document.querySelector('#stocknews table tbody');
-                    tbody.innerHTML = '';
-                    data.data.forEach(item => {
-                        const row = document.createElement('tr');
-                        row.innerHTML = `                        <td>${item[0]}</td>
-                            <td>${item[1]}</td>
-                            <td>${item[2]}</td>
-                        `;
-                        tbody.appendChild(row);
-                    });
-
-                    // 更新分页信息
-                    currentPage = data.current_page;
-                    totalPages = data.total_pages;
-                    document.getElementById('currentPage').innerText = currentPage;
-                    document.getElementById('prevPage').style.display = currentPage > 1 ? 'inline' : 'none';
-                    document.getElementById('nextPage').style.display = currentPage < totalPages ? 'inline' : 'none';
-
-                    // 更新总数信息
-                    document.getElementById('totalRecords').innerText = `共 ${data.total_count} 条`;
+                    updateTable(data.data);
+                    updatePagination(data, page);
+                })
+                .catch(error => {
+                    console.error('请求失败:', error);
+                    tbody.innerHTML = '<tr><td colspan="3" class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>数据加载失败</p></td></tr>';
                 });
         }
 
+        function updateTable(data) {
+            const tbody = document.getElementById('tableBody');
+            
+            if (!data || data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="empty-state"><i class="fas fa-inbox"></i><p>暂无数据</p></td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = data.map(item => `
+                <tr>
+                    <td class="date-cell">${formatDate(item[0])}</td>
+                    <td class="title-cell">${escapeHtml(item[1])}</td>
+                    <td class="content-cell">${escapeHtml(item[2])}</td>
+                </tr>
+            `).join('');
+        }
+
+        function updatePagination(data, page) {
+            currentPage = data.current_page;
+            totalPages = data.total_pages;
+            
+            document.getElementById('currentPage').textContent = currentPage;
+            document.getElementById('totalRecords').textContent = `共 ${data.total_count} 条`;
+            
+            document.getElementById('prevPage').style.visibility = currentPage > 1 ? 'visible' : 'hidden';
+            document.getElementById('nextPage').style.visibility = currentPage < totalPages ? 'visible' : 'hidden';
+        }
+
         function changePage(page) {
-            if (page < 1 || page > totalPages) return;
+            if (page < 1 || page > totalPages || page === currentPage) return;
             queryNews(page);
         }
 
         function resetForm() {
-            // 设置开始时间为当天的 00:00
             const today = new Date();
             today.setHours(0, 0, 0, 0);
             const localDateString = today.toLocaleString('en-CA', { timeZoneName: 'short' }).split(',')[0];
             const [year, month, day] = localDateString.split('-');
+            
             document.getElementById('start_time').value = `${year}-${month}-${day}T00:00`;
-
-            document.getElementById('end_time').value = '';   // 清空结束时间
+            document.getElementById('end_time').value = '';
             document.getElementById('title').value = '';
             document.getElementById('content').value = '';
             document.getElementById('per_page').value = '10';
             queryNews();
         }
 
-        // 确保在页面加载时调用 queryNews 函数
-        document.addEventListener('DOMContentLoaded', () => {
-            showContent('stocknews');
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            // 转换 2025-01-17 00:00:00 格式
+            return dateStr.substring(0, 16);
+        }
 
-            // 设置开始时间为当天的 00:00
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // 设置默认开始时间为当天
             const today = new Date();
             today.setHours(0, 0, 0, 0);
-            const localDateString = today.toLocaleString('en-CA', { timeZoneName: 'short' }).split(',')[0];
+            const localDateString = today.toLocaleString('en-ca', { timeZoneName: 'short' }).split(',')[0];
             const [year, month, day] = localDateString.split('-');
             document.getElementById('start_time').value = `${year}-${month}-${day}T00:00`;
 
             queryNews();
         });
-
-        function toggleDropdown(id) {
-            const dropdown = document.getElementById(id);
-            if (dropdown.style.display === 'block') {
-                dropdown.style.display = 'none';
-            } else {
-                dropdown.style.display = 'block';
-            }
-        }
-
-        function showContent(id) {
-            const sections = document.querySelectorAll('.content-section');
-            sections.forEach(section => {
-                section.classList.remove('active');
-            });
-            document.getElementById(id).classList.add('active');
-        }
     </script>
 </body>
 </html>

@@ -1,76 +1,93 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     {% include 'components/head.html' %}
-    <title>stock</title>
+    <title>股票预期价格</title>
     <style>
         .error-input {
             border-color: #dc3545 !important;
         }
+        .positive { color: #e91e63; font-weight: 500; }
+        .negative { color: #4caf50; font-weight: 500; }
+        .neutral { color: #666; }
     </style>
 </head>
 <body>
     <div class="container">
         {% include 'components/sidebar.html' %}
+        
         <div class="main-content">
-            <div id="stocknews" class="content-section active">
-                <div class="header">
-                    <h3>stock</h3>
-                </div>
-                <div class="query-form">
+            <div class="header">
+                <h3>📈 股票预期价格</h3>
+            </div>
+            
+            <div class="query-form">
+                <div class="form-row">
                     <div class="form-group">
-                        <label for="code">code:</label>
-                        <input type="text" id="code" name="code" placeholder="请输入6位代码" maxlength="6">
+                        <label for="code">股票代码</label>
+                        <input type="text" id="code" name="code" placeholder="输入6位代码" maxlength="6" inputmode="numeric">
                     </div>
                     <div class="form-group">
-                        <label for="groupid">分组:</label>
-                        <select id="groupid" name="groupid" onchange="queryData()" style="width: 70px;">
+                        <label for="groupid">分组</label>
+                        <select id="groupid" name="groupid">
                             <option value="1">全部</option>
                             <option value="11" selected>短线</option>
                             <option value="37">长线</option>
                             <option value="42">AI筛选</option>
-<!--                            <option value="15">codes</option>-->
                         </select>
                     </div>
-                    <div class="button-container">
-                        <button onclick="queryData()">查询</button>
-                        <button onclick="resetForm()" class="reset-button">重置</button>
-                    </div>
                 </div>
-                <table>
-                    <thead>
-                        <tr>
-                            <th style="white-space: nowrap;">代码</th>
-                            <th>最新价</th>
-                            <th>涨跌幅</th>
-                            <th>5日价</th>
-                            <th>10日价</th>
-                            <th>20日价</th>
-                            <th>30日价</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <!-- 数据行将动态插入到这里 -->
-                    </tbody>
-                </table>
-                <div class="pagination">
-                    <span id="totalRecords">共 0 条</span>
-                    <a href="#" onclick="changePage(1)">首页</a>
-                    <a href="#" onclick="changePage(currentPage - 1)" id="prevPage">上一页</a>
-                    <a href="#" class="active" id="currentPage">1</a>
-                    <a href="#" onclick="changePage(currentPage + 1)" id="nextPage">下一页</a>
-                    <a href="#" onclick="changePage(totalPages)">尾页</a>
-                    <input type="text" id="gotoPage" placeholder="页"
-                           onkeypress="if(event.keyCode==13) changePage(this.value)"
-                           style="width: 50px;">
-                    <select id="per_page" name="per_page" onchange="queryData()">
-                        <option value="10">10条/页</option>
-                        <option value="15">15条/页</option>
-                        <option value="20">20条/页</option>
-                        <option value="30">30条/页</option>
-                        <option value="50">50条/页</option>
-                    </select>
+                <div class="button-container">
+                    <button onclick="queryData()" class="primary">
+                        <i class="fas fa-search"></i> 查询
+                    </button>
+                    <button onclick="resetForm()" class="secondary">
+                        <i class="fas fa-redo"></i> 重置
+                    </button>
                 </div>
+            </div>
+            
+            <div class="table-container">
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>代码</th>
+                                <th>最新价</th>
+                                <th>涨跌幅</th>
+                                <th class="hide-mobile">5日价</th>
+                                <th class="hide-mobile">10日价</th>
+                                <th class="hide-mobile">20日价</th>
+                                <th class="hide-mobile">30日价</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            <tr class="empty-state">
+                                <td colspan="7">
+                                    <i class="fas fa-inbox"></i>
+                                    <p>暂无数据</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="pagination">
+                <span class="info" id="totalRecords">共 0 条</span>
+                <a href="#" onclick="changePage(1)">首页</a>
+                <a href="#" onclick="changePage(currentPage - 1)" id="prevPage">上一页</a>
+                <span class="active" id="currentPage">1</span>
+                <a href="#" onclick="changePage(currentPage + 1)" id="nextPage">下一页</a>
+                <a href="#" onclick="changePage(totalPages)" id="lastPage">尾页</a>
+                <input type="text" id="gotoPage" placeholder="页" onkeypress="if(event.keyCode==13) changePage(this.value)">
+                <select id="per_page" name="per_page" onchange="queryData()">
+                    <option value="10">10条/页</option>
+                    <option value="15">15条/页</option>
+                    <option value="20">20条/页</option>
+                    <option value="30">30条/页</option>
+                    <option value="50">50条/页</option>
+                </select>
             </div>
         </div>
     </div>
@@ -85,10 +102,9 @@
             const codeInput = document.getElementById('code');
             const code = codeInput.value.trim();
             const groupid = document.getElementById('groupid').value;
-            const perPageSelect = document.getElementById('per_page');
-            perPage = parseInt(perPageSelect.value);
+            perPage = parseInt(document.getElementById('per_page').value);
 
-            // 输入验证优化
+            // 输入验证
             if (code && !/^\d{6}$/.test(code)) {
                 codeInput.classList.add('error-input');
                 alert('请输入6位数字股票代码');
@@ -96,11 +112,11 @@
             }
             codeInput.classList.remove('error-input');
 
-            // 添加加载状态提示
-            const tbody = document.querySelector('#stocknews table tbody');
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center">加载中...</td></tr>';
+            // 显示加载状态
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '<tr><td colspan="7" class="loading">加载中...</td></tr>';
 
-            fetch(`/stock/stockexpectationprice/query?code=${code}&groupid=${groupid}&page=${page}&per_page=${perPage}`)
+            fetch(`/stock/stockexpectationprice/query?code=${encodeURIComponent(code)}&groupid=${groupid}&page=${page}&per_page=${perPage}`)
                 .then(response => {
                     if (!response.ok) throw new Error(`网络异常 ${response.status}`);
                     return response.json();
@@ -108,86 +124,70 @@
                 .then(data => {
                     updateTable(data.data);
                     updatePagination(data);
-                    // 更新当前页码显示
-                    document.getElementById('currentPage').textContent = page;
                     currentPage = page;
+                    document.getElementById('currentPage').textContent = page;
                 })
                 .catch(error => {
                     console.error('请求失败:', error);
-                    tbody.innerHTML = '<tr><td colspan="5" style="color:red;text-align:center">数据加载失败</td></tr>';
-                });
-        }
-
-        function changePage(page) {
-            if (page < 1 || page > totalPages) return;
-            const code = document.getElementById('code').value;
-            const groupid = document.getElementById('groupid').value;
-            fetch(`/stock/stockexpectationprice/query?code=${code}&groupid=${groupid}&page=${page}&per_page=${perPage}`)
-                .then(response => response.json())
-                .then(data => {
-                    updateTable(data.data);
-                    updatePagination(data);
-                    document.getElementById('currentPage').textContent = page;
-                    currentPage = page;
+                    tbody.innerHTML = '<tr><td colspan="7" class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>数据加载失败</p></td></tr>';
                 });
         }
 
         function updateTable(data) {
-            const tbody = document.querySelector('#stocknews table tbody');
-            tbody.innerHTML = '';
+            const tbody = document.getElementById('tableBody');
 
             if (!data || data.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center">暂无数据</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" class="empty-state"><i class="fas fa-inbox"></i><p>暂无数据</p></td></tr>';
                 return;
             }
 
-            data.forEach(item => {
-                const row = document.createElement('tr');
-                row.innerHTML = `
-                    <td>${item.code || '-'}</td>
-                    <td>${item.price?.toFixed(2) || '-'}</td>
-                    <td>${item.rate?.toFixed(2) || '-'}</td>
-                    <td>${item.price_5day?.toFixed(2) || '-'}</td>
-                    <td>${item.price_10day?.toFixed(2) || '-'}</td>
-                    <td>${item.price_20day?.toFixed(2) || '-'}</td>
-                    <td>${item.price_30day?.toFixed(2) || '-'}</td>
+            tbody.innerHTML = data.map(item => {
+                const rate = item.rate || 0;
+                const rateClass = rate > 0 ? 'positive' : rate < 0 ? 'negative' : 'neutral';
+                const rateSign = rate > 0 ? '+' : '';
+                
+                return `
+                    <tr>
+                        <td class="code-cell">${item.code || '-'}</td>
+                        <td>${formatPrice(item.price)}</td>
+                        <td class="${rateClass}">${rateSign}${rate?.toFixed(2) || '-'}%</td>
+                        <td class="hide-mobile">${formatPrice(item.price_5day)}</td>
+                        <td class="hide-mobile">${formatPrice(item.price_10day)}</td>
+                        <td class="hide-mobile">${formatPrice(item.price_20day)}</td>
+                        <td class="hide-mobile">${formatPrice(item.price_30day)}</td>
+                    </tr>
                 `;
-                tbody.appendChild(row);
-            });
+            }).join('');
+        }
+
+        function formatPrice(price) {
+            if (price === null || price === undefined) return '-';
+            return price.toFixed(2);
         }
 
         function updatePagination(data) {
-            totalPages = Math.ceil(data.total / perPage);
-            document.getElementById('totalRecords').textContent = `共 ${data.total_count} 条`;
+            totalPages = Math.ceil((data.total_count || 0) / perPage);
+            document.getElementById('totalRecords').textContent = `共 ${data.total_count || 0} 条`;
+            
+            document.getElementById('prevPage').style.visibility = currentPage > 1 ? 'visible' : 'hidden';
+            document.getElementById('nextPage').style.visibility = currentPage < totalPages ? 'visible' : 'hidden';
+        }
 
-            // 更新分页按钮状态
-            document.getElementById('prevPage').style.color = currentPage === 1 ? '#ccc' : '';
-            document.getElementById('nextPage').style.color = currentPage === totalPages ? '#ccc' : '';
+        function changePage(page) {
+            if (page < 1 || page > totalPages || page === currentPage) return;
+            queryData(page);
         }
 
         function resetForm() {
             document.getElementById('code').value = '';
+            document.getElementById('groupid').value = '11';
             document.getElementById('per_page').value = '10';
             queryData();
         }
 
-        // 页面初始化
         document.addEventListener('DOMContentLoaded', () => {
-            showContent('stocknews');
             queryData();
         });
-
-        function toggleDropdown(id) {
-            const dropdown = document.getElementById(id);
-            dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
-        }
-
-        function showContent(id) {
-            document.querySelectorAll('.content-section').forEach(section => {
-                section.classList.remove('active');
-            });
-            document.getElementById(id).classList.add('active');
-        }
     </script>
 </body>
 </html>

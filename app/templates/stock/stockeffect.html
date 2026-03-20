@@ -1,252 +1,269 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     {% include 'components/head.html' %}
-    <title>stockeffect</title>
-   <script src="/static/js/echarts.min.js"></script>
+    <title>效应趋势</title>
+    <script src="/static/js/echarts.min.js"></script>
 </head>
 <body>
-<div class="container">
-
-    {% include 'components/sidebar.html' %}
-
-    <div class="main-content">
-        <div id="home" class="content-section active">
+    <div class="container">
+        {% include 'components/sidebar.html' %}
+        
+        <div class="main-content">
             <div class="header">
-                <h3>stockeffect</h3>
+                <h3>📊 效应趋势</h3>
             </div>
+            
             <div class="time-range">
-                <label>开始日期:
+                <label>
+                    <span>开始日期:</span>
                     <input type="date" id="startDate">
                 </label>
-                <label>结束日期:
+                <label>
+                    <span>结束日期:</span>
                     <input type="date" id="endDate">
                 </label>
-                <button onclick="applyDateRange()">应用</button>
+                <button onclick="applyDateRange()" class="primary">
+                    <i class="fas fa-filter"></i> 应用
+                </button>
             </div>
-            <div class="selectors">
-                <div class="selector">
-                    <h4>效应趋势图</h4>
-                </div>
+            
+            <!-- 效应趋势图 -->
+            <div class="chart-section">
+                <h4>📈 效应趋势图</h4>
+                <div class="chart-container" id="bar-chart"></div>
             </div>
-            <div id="bar-chart" style="height: 400px;"></div>
-
-            <div class="selectors">
-                <div class="selector">
-                    <h4>limit趋势图</h4>
-                </div>
+            
+            <!-- 涨跌停趋势图 -->
+            <div class="chart-section">
+                <h4>🔴 涨跌停趋势图</h4>
+                <div class="chart-container" id="bar-chart2"></div>
             </div>
-            <div id="bar-chart2" style="height: 400px;"></div>
-
-            <div class="selectors">
-                <div class="selector">
-                    <h4>成交额趋势图</h4>
-                </div>
+            
+            <!-- 成交额趋势图 -->
+            <div class="chart-section">
+                <h4>💰 成交额趋势图</h4>
+                <div class="chart-container" id="bar-chart3"></div>
             </div>
-            <div id="bar-chart3" style="height: 400px;"></div>
-
-            <div class="selectors">
-                <div class="selector">
-                    <h4>涨跌家数趋势图</h4>
-                </div>
+            
+            <!-- 涨跌家数趋势图 -->
+            <div class="chart-section">
+                <h4>📉 涨跌家数趋势图</h4>
+                <div class="chart-container" id="bar-chart4"></div>
             </div>
-            <div id="bar-chart4" style="height: 400px;"></div>
-
         </div>
-        <!-- 其他内容区域 -->
     </div>
-</div>
 
-<script src="/static/js/stock.js"></script>
-<script>
-    document.addEventListener('DOMContentLoaded', async () => {
-        // 添加元素存在性检查
-        const checkElements = () => {
-            const requiredElements = [
-                '#bar-chart',
-                '#bar-chart2',
-                '#bar-chart3',
-                '#bar-chart4',
-                '.header h3'
-            ];
+    <script src="/static/js/stock.js"></script>
+    <script>
+        let originalData = null;
+        let chartInstances = {};
 
-            requiredElements.forEach(selector => {
-                if (!document.querySelector(selector)) {
-                    throw new Error(`元素 ${selector} 未找到`);
+        // 初始化
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                // 检查必要元素
+                checkRequiredElements();
+                
+                // 获取数据
+                originalData = await fetchData();
+                validateChartData(originalData);
+                
+                // 设置默认日期范围（最近60天）
+                initDateRange();
+                
+                // 初始化图表
+                initAllCharts();
+                
+            } catch (error) {
+                console.error('初始化失败:', error);
+                alert(`初始化错误: ${error.message}`);
+            }
+        });
+
+        function checkRequiredElements() {
+            const selectors = ['#bar-chart', '#bar-chart2', '#bar-chart3', '#bar-chart4'];
+            selectors.forEach(sel => {
+                if (!document.querySelector(sel)) {
+                    throw new Error(`图表容器 ${sel} 未找到`);
                 }
             });
-        };
+        }
 
-        try {
-            checkElements(); // 先检查元素是否存在
-            const data = await fetchData();
-            validateChartData(data);
+        function fetchData() {
+            return fetch('/stock/stockeffect/data')
+                .then(response => {
+                    if (!response.ok) throw new Error(`HTTP错误: ${response.status}`);
+                    return response.json();
+                });
+        }
+
+        function validateChartData(data) {
+            const requiredFields = [
+                'xDate', 'regular_nums', 'codes_nums', 'tenstar_nums',
+                'raise_limit_nums', 'even_raise_limit_nums', 'down_limit_nums'
+            ];
+            requiredFields.forEach(field => {
+                if (!data[field]) throw new Error(`缺少字段: ${field}`);
+            });
+        }
+
+        function initDateRange() {
+            const endDate = new Date();
+            const startDate = new Date();
+            startDate.setDate(endDate.getDate() - 60);
+            
+            document.getElementById('startDate').value = formatDate(startDate);
+            document.getElementById('endDate').value = formatDate(endDate);
+        }
+
+        function formatDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function formatDateForChart(dateStr) {
+            return dateStr.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
+        }
+
+        function filterData(data, startDate, endDate) {
+            const formattedDates = data.xDate.map(d => formatDateForChart(d));
+            const indices = formattedDates
+                .map((date, idx) => (date >= startDate && date <= endDate ? idx : null))
+                .filter(idx => idx !== null);
+
+            const filtered = {};
+            Object.keys(data).forEach(key => {
+                if (Array.isArray(data[key])) {
+                    filtered[key] = indices.map(i => data[key][i]);
+                } else {
+                    filtered[key] = data[key];
+                }
+            });
+            return filtered;
+        }
+
+        function initAllCharts() {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const data = filterData(originalData, startDate, endDate);
+            
             initBarChart(data);
             initBarChart2(data);
             initBarChart3(data);
             initBarChart4(data);
-        } catch (error) {
-            console.error('初始化失败:', error);
-            alert(`初始化错误: ${error.message}`);
+            
+            // 响应式调整
+            window.addEventListener('resize', debounce(() => {
+                Object.values(chartInstances).forEach(chart => chart?.resize());
+            }, 250));
         }
 
-        try {
-            checkElements();
-            originalData = await fetchData();
-            validateChartData(originalData);
-
-            // 设置默认日期范围（最近两个月）
-            const endDate = new Date();
-            const startDate = new Date();
-            startDate.setMonth(endDate.getMonth() - 2);
-
-            // 初始化日期选择框
-            document.getElementById('startDate').value = formatDate(startDate);
-            document.getElementById('endDate').value = formatDate(endDate);
-
-            // 初始数据过滤
-            const filteredData = filterData(originalData,
-                formatDate(startDate),
-                formatDate(endDate)
-            );
-
-            // 初始化图表
-            initBarChart(filteredData);
-            initBarChart2(filteredData);
-            initBarChart3(filteredData);
-            initBarChart4(filteredData);
-        } catch (error) {
-            // ...错误处理保持不变...
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
         }
-    });
 
-    // 修改后的fetchData函数（增加状态码校验）
-    function fetchData() {
-        console.log('正在请求接口:', '/stock/stockeffect/data');
-        return fetch('/stock/stockeffect/data')
-            .then(response => {
-                console.log('收到响应状态:', response.status); // 先打印状态
-                if (!response.ok) {
-                    throw new Error(`HTTP错误! 状态码: ${response.status}`);
-                }
-                return response.json().then(data => { // 只调用一次.json()
-                    console.log('完整响应数据:', data); // 打印实际数据
-                    return data;
-                });
-            })
-            .catch(error => {
-                console.error('请求失败:', error);
-                throw error;
-            });
-    }
-
-    // 在初始化函数中添加数据校验
-    function validateChartData(data) {
-        const requiredFields = [
-            'xDate', 'regular_nums', 'codes_nums', 'tenstar_nums',
-            'raise_limit_nums', 'even_raise_limit_nums', 'down_limit_nums',
-            'hu_all_day', 'shen_all_day', 'hs_all_day',
-            'up_rate_nums', 'ping_rate_nums', 'down_rate_nums'
-        ];
-
-        requiredFields.forEach(field => {
-            if (!data[field]) {
-                throw new Error(`缺少必要字段: ${field}`);
-            }
-        });
-    }
-
-    function initBarChart(data) {
-        try {
+        function initBarChart(data) {
             const dom = document.getElementById('bar-chart');
-            if (!dom) throw new Error('图表容器未找到');
-            const myChart = echarts.init(dom);
-
-            const option = {
-                 tooltip: {  // 新增tooltip配置
-                    trigger: 'axis',
-                    formatter: function (params) {
-                        let res = `日期：${params[0].axisValue}<br>`;
-                        params.forEach(item => {
-                            res += `${item.marker} ${item.seriesName}: ${item.value}<br>`;
-                        });
-                        return res;
-                    }
-                },
-                legend: { // 添加图例配置
-                    data: ['精选', '粗选', '十字星'], // 图例名称需要与series中的name对应
-                    left: 'center', // 图例位置居中
-                    top: 'top'      // 改为顶部显示（默认距离顶部 0px）
-                },
-                xAxis: {
-                    type: 'category',
-                    data: data.xDate.map(d => d.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3'))
-                },
-                yAxis: { type: 'value' }, // 必须添加y轴配置
-                series: [
-                    { name: '精选', type: 'line',smooth: true, data: data.regular_nums },
-                    { name: '粗选', type: 'line',smooth: true, data: data.codes_nums },
-                    { name: '十字星', type: 'line',smooth: true, data: data.tenstar_nums }
-                ]
-            };
-            myChart.setOption(option);
-        } catch (error) {
-            console.error('柱状图初始化失败:', error);
-            throw error; // 向上抛出错误
-        }
-    }
-
-    function initBarChart2(data) {
-        try {
-            const dom = document.getElementById('bar-chart2');
-            if (!dom) throw new Error('图表容器未找到');
-            const myChart = echarts.init(dom);
-
-            const option = {
-                tooltip: {  // 新增tooltip配置
-                    trigger: 'axis',
-                    formatter: function (params) {
-                        let res = `日期：${params[0].axisValue}<br>`;
-                        params.forEach(item => {
-                            res += `${item.marker} ${item.seriesName}: ${item.value}<br>`;
-                        });
-                        return res;
-                    }
-                },
-                legend: { // 添加图例配置
-                    data: ['涨停', '炸板', '跌停'], // 图例名称需要与series中的name对应
-                    left: 'center', // 图例位置居中
-                    top: 'top'      // 改为顶部显示（默认距离顶部 0px）
-                },
-                xAxis: {
-                    type: 'category',
-                    data: data.xDate.map(d => d.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3'))
-                },
-                yAxis: { type: 'value' }, // 必须添加y轴配置
-                series: [
-                    { name: '涨停', type: 'line',smooth: true, data: data.raise_limit_nums,itemStyle: { color: '#fd666d'}},
-                    { name: '炸板', type: 'line',smooth: true, data: data.even_raise_limit_nums,itemStyle: { color: '#5470c6'} },
-                    { name: '跌停', type: 'line',smooth: true, data: data.down_limit_nums,itemStyle: { color: '#91cc75'}}
-                ]
-            };
-            myChart.setOption(option);
-        } catch (error) {
-            console.error('柱状图初始化失败:', error);
-            throw error; // 向上抛出错误
-        }
-    }
-
-    // 新增成交额趋势图初始化函数
-    function initBarChart3(data) {
-        try {
-            const dom = document.getElementById('bar-chart3');
-            if (!dom) throw new Error('图表容器未找到');
-            const myChart = echarts.init(dom);
-
-            const option = {
+            if (chartInstances.barChart) chartInstances.barChart.dispose();
+            
+            chartInstances.barChart = echarts.init(dom);
+            chartInstances.barChart.setOption({
                 tooltip: {
                     trigger: 'axis',
-                    formatter: function (params) {
+                    formatter: params => {
+                        let res = `日期：${params[0].axisValue}<br>`;
+                        params.forEach(item => {
+                            res += `${item.marker} ${item.seriesName}: ${item.value}<br>`;
+                        });
+                        return res;
+                    }
+                },
+                legend: {
+                    data: ['精选', '粗选', '十字星'],
+                    bottom: 0
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '15%',
+                    top: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: data.xDate.map(d => formatDateForChart(d)),
+                    axisLabel: { rotate: 45 }
+                },
+                yAxis: { type: 'value' },
+                series: [
+                    { name: '精选', type: 'line', smooth: true, data: data.regular_nums },
+                    { name: '粗选', type: 'line', smooth: true, data: data.codes_nums },
+                    { name: '十字星', type: 'line', smooth: true, data: data.tenstar_nums }
+                ]
+            });
+        }
+
+        function initBarChart2(data) {
+            const dom = document.getElementById('bar-chart2');
+            if (chartInstances.barChart2) chartInstances.barChart2.dispose();
+            
+            chartInstances.barChart2 = echarts.init(dom);
+            chartInstances.barChart2.setOption({
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: params => {
+                        let res = `日期：${params[0].axisValue}<br>`;
+                        params.forEach(item => {
+                            res += `${item.marker} ${item.seriesName}: ${item.value}<br>`;
+                        });
+                        return res;
+                    }
+                },
+                legend: {
+                    data: ['涨停', '炸板', '跌停'],
+                    bottom: 0
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '15%',
+                    top: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: data.xDate.map(d => formatDateForChart(d)),
+                    axisLabel: { rotate: 45 }
+                },
+                yAxis: { type: 'value' },
+                series: [
+                    { name: '涨停', type: 'line', smooth: true, data: data.raise_limit_nums, itemStyle: { color: '#fd666d' } },
+                    { name: '炸板', type: 'line', smooth: true, data: data.even_raise_limit_nums, itemStyle: { color: '#5470c6' } },
+                    { name: '跌停', type: 'line', smooth: true, data: data.down_limit_nums, itemStyle: { color: '#91cc75' } }
+                ]
+            });
+        }
+
+        function initBarChart3(data) {
+            const dom = document.getElementById('bar-chart3');
+            if (chartInstances.barChart3) chartInstances.barChart3.dispose();
+            
+            chartInstances.barChart3 = echarts.init(dom);
+            chartInstances.barChart3.setOption({
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: params => {
                         let res = `日期：${params[0].axisValue}<br>`;
                         params.forEach(item => {
                             res += `${item.marker} ${item.seriesName}: ${item.value} 亿元<br>`;
@@ -256,59 +273,38 @@
                 },
                 legend: {
                     data: ['沪市', '深市', '沪深'],
-                    left: 'center',
-                    top: 'top'
+                    bottom: 0
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '15%',
+                    top: '10%',
+                    containLabel: true
                 },
                 xAxis: {
                     type: 'category',
-                    data: data.xDate.map(d => d.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3'))
+                    data: data.xDate.map(d => formatDateForChart(d)),
+                    axisLabel: { rotate: 45 }
                 },
-                yAxis: {
-                    type: 'value',
-                    name: '成交额 (亿元)'
-                },
+                yAxis: { type: 'value', name: '成交额 (亿元)' },
                 series: [
-                    {
-                        name: '沪市',
-                        type: 'line',
-                        smooth: true,
-                        areaStyle: {},
-                        data: data.hu_all_day
-                    },
-                    {
-                        name: '深市',
-                        type: 'line',
-                        smooth: true,
-                        areaStyle: {},
-                        data: data.shen_all_day
-                    },
-                    {
-                        name: '沪深',
-                        type: 'line',
-                        smooth: true,
-                        areaStyle: {},
-                        data: data.hs_all_day
-                    }
+                    { name: '沪市', type: 'line', smooth: true, areaStyle: {}, data: data.hu_all_day },
+                    { name: '深市', type: 'line', smooth: true, areaStyle: {}, data: data.shen_all_day },
+                    { name: '沪深', type: 'line', smooth: true, areaStyle: {}, data: data.hs_all_day }
                 ]
-            };
-            myChart.setOption(option);
-        } catch (error) {
-            console.error('柱状图初始化失败:', error);
-            throw error;
+            });
         }
-    }
 
-    // 新增涨跌家数趋势图初始化函数
-    function initBarChart4(data) {
-        try {
+        function initBarChart4(data) {
             const dom = document.getElementById('bar-chart4');
-            if (!dom) throw new Error('图表容器未找到');
-            const myChart = echarts.init(dom);
-
-            const option = {
+            if (chartInstances.barChart4) chartInstances.barChart4.dispose();
+            
+            chartInstances.barChart4 = echarts.init(dom);
+            chartInstances.barChart4.setOption({
                 tooltip: {
                     trigger: 'axis',
-                    formatter: function (params) {
+                    formatter: params => {
                         let res = `日期：${params[0].axisValue}<br>`;
                         params.forEach(item => {
                             res += `${item.marker} ${item.seriesName}: ${item.value} 家<br>`;
@@ -318,106 +314,48 @@
                 },
                 legend: {
                     data: ['上涨家数', '平盘家数', '下跌家数'],
-                    left: 'center',
-                    top: 'top'
+                    bottom: 0
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '15%',
+                    top: '10%',
+                    containLabel: true
                 },
                 xAxis: {
                     type: 'category',
-                    data: data.xDate.map(d => d.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3'))
+                    data: data.xDate.map(d => formatDateForChart(d)),
+                    axisLabel: { rotate: 45 }
                 },
-                yAxis: {
-                    type: 'value',
-                    name: '股票家数'
-                },
+                yAxis: { type: 'value', name: '股票家数' },
                 series: [
-                    {
-                        name: '上涨家数',
-                        type: 'line',
-                        smooth: true,
-                        itemStyle: { color: '#fd666d' },
-                        data: data.up_rate_nums
-                    },
-                    {
-                        name: '平盘家数',
-                        type: 'line',
-                        smooth: true,
-                        itemStyle: { color: '#5470c6' },
-                        data: data.ping_rate_nums
-                    },
-                    {
-                        name: '下跌家数',
-                        type: 'line',
-                        smooth: true,
-                        itemStyle: { color: '#91cc75' },
-                        data: data.down_rate_nums
-                    }
+                    { name: '上涨家数', type: 'line', smooth: true, data: data.up_rate_nums, itemStyle: { color: '#fd666d' } },
+                    { name: '平盘家数', type: 'line', smooth: true, data: data.ping_rate_nums, itemStyle: { color: '#5470c6' } },
+                    { name: '下跌家数', type: 'line', smooth: true, data: data.down_rate_nums, itemStyle: { color: '#91cc75' } }
                 ]
-            };
-            myChart.setOption(option);
-        } catch (error) {
-            console.error('柱状图初始化失败:', error);
-            throw error;
+            });
         }
-    }
 
+        function applyDateRange() {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
 
-    function formatDate(date) {
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
-    }
-    function filterData(data, startDate, endDate) {
-        // 转换原始日期格式为YYYY-MM-DD进行比较
-        const formattedDates = data.xDate.map(d =>
-            d.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3')
-        );
-
-        // 获取有效索引
-        const filteredIndices = formattedDates
-            .map((date, index) => date >= startDate && date <= endDate ? index : null)
-            .filter(index => index !== null);
-
-        // 构建过滤后的新数据对象
-        const filtered = {};
-        Object.keys(data).forEach(key => {
-            if (Array.isArray(data[key])) {
-                filtered[key] = filteredIndices.map(i => data[key][i]);
-            } else {
-                filtered[key] = data[key]; // 保留非数组字段
+            if (!startDate || !endDate) {
+                alert('请选择开始日期和结束日期');
+                return;
             }
-        });
-        return filtered;
-    }
+            if (startDate > endDate) {
+                alert('开始日期不能晚于结束日期');
+                return;
+            }
+            if (!originalData) {
+                alert('数据未加载，请稍后再试');
+                return;
+            }
 
-    function applyDateRange() {
-        const startDate = document.getElementById('startDate').value;
-        const endDate = document.getElementById('endDate').value;
-
-        // 参数验证
-        if (!startDate || !endDate) {
-            alert('请选择开始日期和结束日期');
-            return;
+            initAllCharts();
         }
-        if (startDate > endDate) {
-            alert('开始日期不能晚于结束日期');
-            return;
-        }
-
-        // 数据过滤与图表更新
-        if (!originalData) {
-            alert('数据未加载，请稍后再试');
-            return;
-        }
-        const filteredData = filterData(originalData, startDate, endDate);
-        initBarChart(filteredData);
-        initBarChart2(filteredData);
-    }
-
-
-
-
-
-</script>
+    </script>
 </body>
 </html>

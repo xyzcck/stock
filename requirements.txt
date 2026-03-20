@@ -7,6 +7,16 @@ pandas
 matplotlib
 requests
 
+# Database
+pymysql>=1.1.0
+DBUtils>=3.1.0
+
+# AKShare for stock data
+akshare>=1.10.0
+
+# Chinese calendar for trading days
+chinese-calendar
+
 # Optional: for data analysis
 scipy
 scikit-learn
@@ -14,3 +24,6 @@ scikit-learn
 # Optional: for API integration
 fastapi
 uvicorn
+
+# Configuration
+python-dotenv

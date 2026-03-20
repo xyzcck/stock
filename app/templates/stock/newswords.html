@@ -1,61 +1,87 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     {% include 'components/head.html' %}
-    <title>stock</title>
+    <title>新闻关键词</title>
+    <style>
+        .checkbox-cell { width: 40px; text-align: center; }
+        .keyword-cell { font-weight: 500; color: #333; }
+        .count-cell { color: #666; font-size: 13px; }
+        .table-scroll { overflow-x: auto; }
+    </style>
 </head>
 <body>
     <div class="container">
         {% include 'components/sidebar.html' %}
+        
         <div class="main-content">
-            <div id="stocknews" class="content-section active">
-                <div class="header">
-                    <h3>stock</h3>
-                </div>
-                <div class="query-form">
+            <div class="header">
+                <h3>🔑 新闻关键词</h3>
+            </div>
+            
+            <div class="query-form">
+                <div class="form-row">
                     <div class="form-group">
-                        <label for="start_time">开始时间:</label>
+                        <label for="start_time">开始时间</label>
                         <input type="datetime-local" id="start_time" name="start_time">
                     </div>
                     <div class="form-group">
-                        <label for="end_time">结束时间:</label>
+                        <label for="end_time">结束时间</label>
                         <input type="datetime-local" id="end_time" name="end_time">
                     </div>
-                    <div class="button-container">
-                        <button onclick="queryNews()">查询</button>
-                        <button onclick="resetForm()" class="reset-button">重置</button>
-                        <button onclick="createNewsByWords()">手动创造新闻</button> <!-- 根据勾选的新闻词，手动创造新闻 -->
-<!--                        <button onclick="filterSelected()">批量过滤</button> &lt;!&ndash; 新增批量过滤按钮 &ndash;&gt;-->
-                    </div>
                 </div>
-                <table>
-                    <thead>
-                        <tr>
-                            <th><input type="checkbox" id="selectAll" onclick="toggleSelectAll()"></th> <!-- 添加全选复选框 -->
-                            <th>关键词</th>
-                            <th>次数</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <!-- 这里可以动态生成表格内容 -->
-                    </tbody>
-                </table>
-                <div class="pagination">
-                    <span id="totalRecords">共 0 条</span> <!-- 新增的元素 -->
-                    <a href="#" onclick="changePage(1)">首页</a>
-                    <a href="#" onclick="changePage(currentPage - 1)" id="prevPage">上一页</a>
-                    <a href="#" class="active" id="currentPage">1</a>
-                    <a href="#" onclick="changePage(currentPage + 1)" id="nextPage">下一页</a>
-                    <a href="#" onclick="changePage(totalPages)">尾页</a>
-                    <input type="text" id="gotoPage" placeholder="页" onkeypress="if(event.keyCode==13) changePage(this.value)" style="width: 50px;">
-                    <select id="per_page" name="per_page" onchange="queryNews()">
-                        <option value="10">10条/页</option>
-                        <option value="15">15条/页</option>
-                        <option value="20">20条/页</option>
-                        <option value="30">30条/页</option>
-                        <option value="50">50条/页</option>
-                    </select>
+                <div class="button-container">
+                    <button onclick="queryNews()" class="primary">
+                        <i class="fas fa-search"></i> 查询
+                    </button>
+                    <button onclick="resetForm()" class="secondary">
+                        <i class="fas fa-redo"></i> 重置
+                    </button>
+                    <button onclick="createNewsByWords()" class="primary" id="createBtn" style="display:none;">
+                        <i class="fas fa-magic"></i> 生成新闻
+                    </button>
                 </div>
+            </div>
+            
+            <div class="table-container">
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="checkbox-cell">
+                                    <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+                                </th>
+                                <th>关键词</th>
+                                <th>出现次数</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            <tr class="empty-state">
+                                <td colspan="3">
+                                    <i class="fas fa-inbox"></i>
+                                    <p>暂无数据</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="pagination">
+                <span class="info" id="totalRecords">共 0 条</span>
+                <a href="#" onclick="changePage(1)">首页</a>
+                <a href="#" onclick="changePage(currentPage - 1)" id="prevPage">上一页</a>
+                <span class="active" id="currentPage">1</span>
+                <a href="#" onclick="changePage(currentPage + 1)" id="nextPage">下一页</a>
+                <a href="#" onclick="changePage(totalPages)" id="lastPage">尾页</a>
+                <input type="text" id="gotoPage" placeholder="页" onkeypress="if(event.keyCode==13) changePage(this.value)">
+                <select id="per_page" name="per_page" onchange="queryNews()">
+                    <option value="10">10条/页</option>
+                    <option value="15">15条/页</option>
+                    <option value="20">20条/页</option>
+                    <option value="30">30条/页</option>
+                    <option value="50">50条/页</option>
+                </select>
             </div>
         </div>
     </div>
@@ -65,39 +91,57 @@
         let currentPage = 1;
         let totalPages = 1;
         let perPage = 10;
-
+        let selectedCount = 0;
 
         function queryNews(page = 1) {
             const start_time = document.getElementById('start_time').value;
             const end_time = document.getElementById('end_time').value;
             perPage = parseInt(document.getElementById('per_page').value);
 
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '<tr><td colspan="3" class="loading">加载中...</td></tr>';
+
             fetch(`/stock/newswords/query?start_time=${start_time}&end_time=${end_time}&page=${page}&per_page=${perPage}`)
-                .then(response => response.json())
+                .then(response => {
+                    if (!response.ok) throw new Error('网络错误');
+                    return response.json();
+                })
                 .then(data => {
-                    // 更新表格内容
-                    const tbody = document.querySelector('#stocknews table tbody');
-                    tbody.innerHTML = '';
-                    data.data.forEach(item => {
-                        const row = document.createElement('tr');
-                        row.innerHTML = `
-                            <td><input type="checkbox" value="${item[0]}" onchange="updateCount(this)"></td>
-                            <td>${item[0]}</td>
-                            <td>${item[1]}</td>
-                        `;
-                        tbody.appendChild(row);
-                    });
-
-                    // 更新分页信息
-                    currentPage = data.current_page;
-                    totalPages = data.total_pages;
-                    document.getElementById('currentPage').innerText = currentPage;
-                    document.getElementById('prevPage').style.display = currentPage > 1 ? 'inline' : 'none';
-                    document.getElementById('nextPage').style.display = currentPage < totalPages ? 'inline' : 'none';
-
-                    // 更新总数信息
-                    document.getElementById('totalRecords').innerText = `共 ${data.total_count} 条`;
+                    updateTable(data.data);
+                    updatePagination(data, page);
+                })
+                .catch(error => {
+                    console.error('请求失败:', error);
+                    tbody.innerHTML = '<tr><td colspan="3" class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>数据加载失败</p></td></tr>';
                 });
+        }
+
+        function updateTable(data) {
+            const tbody = document.getElementById('tableBody');
+            
+            if (!data || data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="empty-state"><i class="fas fa-inbox"></i><p>暂无数据</p></td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = data.map(item => `
+                <tr>
+                    <td class="checkbox-cell"><input type="checkbox" value="${escapeHtml(item[0])}" onchange="updateSelection()"></td>
+                    <td class="keyword-cell">${escapeHtml(item[0])}</td>
+                    <td class="count-cell">${item[1]}</td>
+                </tr>
+            `).join('');
+        }
+
+        function updatePagination(data, page) {
+            currentPage = data.current_page;
+            totalPages = data.total_pages;
+            
+            document.getElementById('currentPage').textContent = currentPage;
+            document.getElementById('totalRecords').textContent = `共 ${data.total_count} 条`;
+            
+            document.getElementById('prevPage').style.visibility = currentPage > 1 ? 'visible' : 'hidden';
+            document.getElementById('nextPage').style.visibility = currentPage < totalPages ? 'visible' : 'hidden';
         }
 
         function changePage(page) {
@@ -105,127 +149,119 @@
             queryNews(page);
         }
 
-        // 修改后的 resetForm 函数
         function resetForm() {
-            // 设置开始时间为前一天的当前时间
             const today = new Date();
-            today.setDate(today.getDate() - 1); // 减去一天
-
-            // 格式化为 YYYY-MM-DDTHH:mm 格式
+            today.setDate(today.getDate() - 1);
+            
             const year = today.getFullYear();
             const month = String(today.getMonth() + 1).padStart(2, '0');
             const day = String(today.getDate()).padStart(2, '0');
             const hours = String(today.getHours()).padStart(2, '0');
             const minutes = String(today.getMinutes()).padStart(2, '0');
-
+            
             document.getElementById('start_time').value = `${year}-${month}-${day}T${hours}:${minutes}`;
-            document.getElementById('end_time').value = '';   // 清空结束时间
+            document.getElementById('end_time').value = '';
             document.getElementById('per_page').value = '10';
+            
+            // 取消全选
+            document.getElementById('selectAll').checked = false;
+            selectedCount = 0;
+            updateSelection();
+            
             queryNews();
         }
 
-        // 修改后的 DOMContentLoaded 事件监听
-        document.addEventListener('DOMContentLoaded', () => {
-            showContent('stocknews');
-
-            // 设置开始时间为前一天的当前时间
-            const today = new Date();
-            today.setDate(today.getDate() - 1); // 减去一天
-
-            const year = today.getFullYear();
-            const month = String(today.getMonth() + 1).padStart(2, '0');
-            const day = String(today.getDate()).padStart(2, '0');
-            const hours = String(today.getHours()).padStart(2, '0');
-            const minutes = String(today.getMinutes()).padStart(2, '0');
-
-            document.getElementById('start_time').value = `${year}-${month}-${day}T${hours}:${minutes}`;
-            queryNews();
-        });
-
-        function toggleDropdown(id) {
-            const dropdown = document.getElementById(id);
-            if (dropdown.style.display === 'block') {
-                dropdown.style.display = 'none';
-            } else {
-                dropdown.style.display = 'block';
-            }
-        }
-
-        function showContent(id) {
-            const sections = document.querySelectorAll('.content-section');
-            sections.forEach(section => {
-                section.classList.remove('active');
-            });
-            document.getElementById(id).classList.add('active');
-        }
         function toggleSelectAll() {
-            const selectAllCheckbox = document.getElementById('selectAll');
-            const checkboxes = document.querySelectorAll('#stocknews table tbody input[type="checkbox"]');
+            const selectAll = document.getElementById('selectAll');
+            const checkboxes = document.querySelectorAll('#tableBody input[type="checkbox"]');
+            
             checkboxes.forEach(checkbox => {
-                checkbox.checked = selectAllCheckbox.checked;
+                checkbox.checked = selectAll.checked;
             });
+            
+            selectedCount = selectAll.checked ? checkboxes.length : 0;
+            updateSelection();
+        }
+
+        function updateSelection() {
+            const checkboxes = document.querySelectorAll('#tableBody input[type="checkbox"]');
+            selectedCount = Array.from(checkboxes).filter(cb => cb.checked).length;
+            
+            // 更新按钮显示
+            const createBtn = document.getElementById('createBtn');
+            if (selectedCount > 0) {
+                createBtn.style.display = 'inline-flex';
+                createBtn.innerHTML = `<i class="fas fa-magic"></i> 生成新闻 (${selectedCount})`;
+            } else {
+                createBtn.style.display = 'none';
+            }
+            
+            // 更新全选状态
+            const selectAll = document.getElementById('selectAll');
+            selectAll.checked = selectedCount === checkboxes.length && checkboxes.length > 0;
         }
 
         function createNewsByWords() {
-            const checkboxes = document.querySelectorAll('#stocknews table tbody input[type="checkbox"]:checked');
+            const checkboxes = document.querySelectorAll('#tableBody input[type="checkbox"]:checked');
+            
+            if (checkboxes.length === 0) {
+                alert('请先选择要生成新闻的关键词');
+                return;
+            }
+            
             const selectedData = Array.from(checkboxes).map(checkbox => {
                 const row = checkbox.closest('tr');
                 const cells = row.querySelectorAll('td');
                 return {
-                    keyword: cells[1].innerText,
-                    count: cells[2].innerText
+                    keyword: cells[1].textContent,
+                    count: parseInt(cells[2].textContent)
                 };
             });
 
-            // 发送选中的数据到后端
+            const btn = document.getElementById('createBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 生成中...';
+
             fetch('/stock/newswords/create/news', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(selectedData)
             })
             .then(response => response.json())
             .then(data => {
-                console.log('Success:', data);
-                // 可以在这里添加成功后的处理逻辑
+                alert('新闻生成成功！');
                 queryNews();
             })
-            .catch((error) => {
+            .catch(error => {
                 console.error('Error:', error);
-                // 可以在这里添加错误处理逻辑
+                alert('生成失败，请重试');
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-magic"></i> 生成新闻';
             });
         }
-        function filterSelected() {
-            const checkboxes = document.querySelectorAll('#stocknews table tbody input[type="checkbox"]:checked');
-            const selectedData = Array.from(checkboxes).map(checkbox => {
-                const row = checkbox.closest('tr');
-                const cells = row.querySelectorAll('td');
-                return {
-                    keyword: cells[1].innerText,
-                    count: cells[2].innerText
-                };
-            });
 
-            // 发送选中的数据到后端
-            fetch('/stock/newswords/insert', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(selectedData)
-            })
-            .then(response => response.json())
-            .then(data => {
-                console.log('Success:', data);
-                // 可以在这里添加成功后的处理逻辑
-                queryNews();
-            })
-            .catch((error) => {
-                console.error('Error:', error);
-                // 可以在这里添加错误处理逻辑
-            });
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
         }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = new Date();
+            today.setDate(today.getDate() - 1);
+            
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            const hours = String(today.getHours()).padStart(2, '0');
+            const minutes = String(today.getMinutes()).padStart(2, '0');
+            
+            document.getElementById('start_time').value = `${year}-${month}-${day}T${hours}:${minutes}`;
+            queryNews();
+        });
     </script>
 </body>
 </html>

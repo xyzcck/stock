@@ -1,0 +1,748 @@
+/**
+ * Stock Frontend - Mobile Responsive Styles
+ * 移动端适配优化
+ */
+
+/* ==================== 基础变量 ==================== */
+:root {
+    --primary-color: #4CAF50;
+    --primary-hover: #45a049;
+    --border-color: #ddd;
+    --bg-color: #f9f9f9;
+    --text-color: #333;
+    --sidebar-width: 200px;
+    --sidebar-collapsed: 60px;
+    --header-height: 60px;
+}
+
+/* ==================== 基础重置 ==================== */
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    line-height: 1.5;
+}
+
+/* ==================== 移动端菜单按钮 ==================== */
+.mobile-menu-btn {
+    display: none;
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 1001;
+    width: 44px;
+    height: 44px;
+    background: var(--primary-color);
+    border: none;
+    border-radius: 8px;
+    color: white;
+    font-size: 20px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+.mobile-menu-btn:active {
+    transform: scale(0.95);
+}
+
+/* ==================== 侧边栏 ==================== */
+.container {
+    position: relative;
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: var(--sidebar-width);
+    min-width: var(--sidebar-width);
+    background: linear-gradient(180deg, #2c2c2c 0%, #1a1a1a 100%);
+    color: white;
+    padding: 20px 0;
+    position: fixed;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 1000;
+    transition: transform 0.3s ease;
+}
+
+.sidebar::-webkit-scrollbar {
+    width: 4px;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.3);
+    border-radius: 2px;
+}
+
+.sidebar a {
+    display: flex;
+    align-items: center;
+    color: rgba(255,255,255,0.8);
+    padding: 12px 20px;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    font-size: 14px;
+}
+
+.sidebar a:hover,
+.sidebar a.active {
+    background: rgba(255,255,255,0.1);
+    color: white;
+}
+
+.sidebar a i {
+    margin-right: 12px;
+    width: 20px;
+    text-align: center;
+}
+
+/* 下拉菜单 */
+.sidebar-dropdown {
+    overflow: hidden;
+}
+
+.dropdown-toggle {
+    justify-content: space-between;
+}
+
+.dropdown-toggle i {
+    transition: transform 0.3s;
+    margin-right: 0;
+}
+
+.sidebar-dropdown.open .dropdown-toggle i {
+    transform: rotate(180deg);
+}
+
+.dropdown-content {
+    max-height: 0;
+    overflow: hidden;
+    background: rgba(0,0,0,0.2);
+    transition: max-height 0.3s ease;
+}
+
+.sidebar-dropdown.open .dropdown-content {
+    max-height: 500px;
+}
+
+.dropdown-content a {
+    padding-left: 52px;
+    font-size: 13px;
+}
+
+.dropdown-content a::before {
+    content: '└';
+    margin-right: 8px;
+    opacity: 0.5;
+}
+
+/* ==================== 主内容区 ==================== */
+.main-content {
+    flex: 1;
+    margin-left: var(--sidebar-width);
+    padding: 20px;
+    min-height: 100vh;
+    transition: margin-left 0.3s ease;
+}
+
+/* ==================== 头部 ==================== */
+.header {
+    background: linear-gradient(135deg, var(--primary-color) 0%, #3d8b40 100%);
+    color: white;
+    padding: 15px 20px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 12px rgba(76,175,80,0.3);
+}
+
+.header h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 500;
+}
+
+/* ==================== 查询表单 ==================== */
+.query-form {
+    background: white;
+    padding: 15px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.query-form .form-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.form-group {
+    flex: 1;
+    min-width: 150px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    color: #666;
+    font-weight: 500;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 14px;
+    transition: all 0.2s;
+    background: white;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(76,175,80,0.1);
+}
+
+.button-container {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.button-container button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-height: 44px;
+    touch-action: manipulation;
+}
+
+.button-container button:active {
+    transform: scale(0.98);
+}
+
+.button-container button.primary {
+    background: var(--primary-color);
+    color: white;
+}
+
+.button-container button.primary:hover {
+    background: var(--primary-hover);
+}
+
+.button-container button.secondary {
+    background: #f0f0f0;
+    color: #333;
+}
+
+.button-container button.secondary:hover {
+    background: #e0e0e0;
+}
+
+/* ==================== 表格 ==================== */
+.table-container {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    margin-bottom: 20px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+thead {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+}
+
+th {
+    padding: 14px 12px;
+    text-align: left;
+    font-weight: 600;
+    color: #495057;
+    white-space: nowrap;
+    border-bottom: 2px solid #dee2e6;
+}
+
+td {
+    padding: 12px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+tbody tr {
+    transition: background 0.2s;
+}
+
+tbody tr:hover {
+    background: #f8f9fa;
+}
+
+tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* 表格水平滚动 */
+.table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.table-scroll table {
+    min-width: 600px;
+}
+
+/* ==================== 分页 ==================== */
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 15px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.pagination .info {
+    font-size: 13px;
+    color: #666;
+    margin-right: auto;
+}
+
+.pagination a,
+.pagination span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    text-decoration: none;
+    color: #333;
+    font-size: 14px;
+    transition: all 0.2s;
+}
+
+.pagination a:hover:not(.active) {
+    background: #f0f0f0;
+}
+
+.pagination a.active {
+    background: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+}
+
+.pagination input[type="text"],
+.pagination select {
+    width: auto;
+    min-width: 60px;
+    padding: 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+/* ==================== 图表容器 ==================== */
+.chart-section {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.chart-section h4 {
+    margin: 0 0 15px 0;
+    font-size: 16px;
+    color: #333;
+}
+
+.chart-container {
+    width: 100%;
+    height: 350px;
+}
+
+.chart-container canvas {
+    max-width: 100%;
+    height: auto !important;
+}
+
+/* 时间范围选择 */
+.time-range {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+.time-range label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.time-range input[type="date"] {
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+/* ==================== 移动端适配 (< 768px) ==================== */
+@media (max-width: 768px) {
+    /* 显示移动端菜单按钮 */
+    .mobile-menu-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    /* 侧边栏收起 */
+    .sidebar {
+        transform: translateX(-100%);
+        width: 280px;
+        min-width: 280px;
+        box-shadow: 4px 0 20px rgba(0,0,0,0.3);
+    }
+    
+    .sidebar.open {
+        transform: translateX(0);
+    }
+    
+    /* 侧边栏遮罩层 */
+    .sidebar-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.5);
+        z-index: 999;
+    }
+    
+    .sidebar-overlay.show {
+        display: block;
+    }
+    
+    /* 主内容区 */
+    .main-content {
+        margin-left: 0;
+        padding: 15px;
+        padding-top: 70px;
+    }
+    
+    /* 头部 */
+    .header {
+        padding: 12px 15px;
+        border-radius: 8px;
+    }
+    
+    .header h3 {
+        font-size: 16px;
+    }
+    
+    /* 查询表单 */
+    .query-form {
+        padding: 12px;
+        border-radius: 8px;
+    }
+    
+    .form-group {
+        min-width: 100%;
+    }
+    
+    .button-container {
+        width: 100%;
+    }
+    
+    .button-container button {
+        flex: 1;
+        min-height: 44px;
+    }
+    
+    /* 表格 */
+    .table-container {
+        border-radius: 8px;
+        margin-bottom: 15px;
+    }
+    
+    th, td {
+        padding: 10px 8px;
+        font-size: 13px;
+    }
+    
+    /* 分页 */
+    .pagination {
+        padding: 12px;
+        gap: 6px;
+    }
+    
+    .pagination a,
+    .pagination span {
+        min-width: 32px;
+        height: 32px;
+        font-size: 13px;
+        padding: 0 8px;
+    }
+    
+    .pagination .info {
+        width: 100%;
+        text-align: center;
+        margin-bottom: 10px;
+    }
+    
+    /* 图表 */
+    .chart-section {
+        padding: 15px;
+        border-radius: 8px;
+    }
+    
+    .chart-container {
+        height: 280px;
+    }
+    
+    /* 时间范围 */
+    .time-range {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .time-range label {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .time-range input[type="date"] {
+        width: 100%;
+    }
+    
+    .time-range button {
+        width: 100%;
+        padding: 12px;
+    }
+}
+
+/* ==================== 小屏幕适配 (< 480px) ==================== */
+@media (max-width: 480px) {
+    .main-content {
+        padding: 10px;
+        padding-top: 65px;
+    }
+    
+    .header {
+        padding: 10px 12px;
+    }
+    
+    .header h3 {
+        font-size: 15px;
+    }
+    
+    .chart-container {
+        height: 240px;
+    }
+    
+    table {
+        font-size: 12px;
+    }
+    
+    th, td {
+        padding: 8px 6px;
+    }
+    
+    /* 股票代码列固定宽度 */
+    td:first-child,
+    th:first-child {
+        min-width: 80px;
+    }
+}
+
+/* ==================== 平板适配 (768px - 1024px) ==================== */
+@media (min-width: 769px) and (max-width: 1024px) {
+    .sidebar {
+        width: var(--sidebar-collapsed);
+        min-width: var(--sidebar-collapsed);
+    }
+    
+    .sidebar a span {
+        display: none;
+    }
+    
+    .sidebar a i {
+        margin-right: 0;
+        font-size: 18px;
+    }
+    
+    .dropdown-content {
+        position: fixed;
+        left: var(--sidebar-collapsed);
+        min-width: 180px;
+    }
+    
+    .main-content {
+        margin-left: var(--sidebar-collapsed);
+    }
+    
+    .form-group {
+        min-width: calc(50% - 6px);
+    }
+}
+
+/* ==================== 加载状态 ==================== */
+.loading {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: #666;
+}
+
+.loading::before {
+    content: '';
+    width: 20px;
+    height: 20px;
+    border: 2px solid #f3f3f3;
+    border-top: 2px solid var(--primary-color);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-right: 10px;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* ==================== 空状态 ==================== */
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #999;
+}
+
+.empty-state i {
+    font-size: 48px;
+    margin-bottom: 15px;
+    opacity: 0.5;
+}
+
+.empty-state p {
+    margin: 0;
+    font-size: 14px;
+}
+
+/* ==================== 隐藏类 ==================== */
+.hide-mobile {
+    display: block;
+}
+
+.show-mobile {
+    display: none !important;
+}
+
+@media (max-width: 768px) {
+    .hide-mobile {
+        display: none !important;
+    }
+    
+    .show-mobile {
+        display: block !important;
+    }
+}
+
+/* ==================== 触摸优化 ==================== */
+@media (hover: none) {
+    /* 禁用hover效果 */
+    tbody tr:hover {
+        background: transparent;
+    }
+    
+    /* 触摸时显示按下效果 */
+    tbody tr:active {
+        background: #f0f0f0;
+    }
+    
+    button:active {
+        opacity: 0.8;
+    }
+}
+
+/* ==================== 安全区域适配 (iPhone X+) ==================== */
+@supports (padding: max(0px)) {
+    .main-content {
+        padding-left: max(15px, env(safe-area-inset-left));
+        padding-right: max(15px, env(safe-area-inset-right));
+        padding-bottom: max(15px, env(safe-area-inset-bottom));
+    }
+}
+
+/* ==================== 深色模式支持 (可选) ==================== */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg-color: #1a1a1a;
+        --text-color: #e0e0e0;
+        --border-color: #333;
+    }
+    
+    .sidebar {
+        background: linear-gradient(180deg, #2a2a2a 0%, #1a1a1a 100%);
+    }
+    
+    .header {
+        background: linear-gradient(135deg, #3d8b40 0%, #2e7d32 100%);
+    }
+    
+    .query-form,
+    .table-container,
+    .pagination,
+    .chart-section {
+        background: #2a2a2a;
+    }
+    
+    thead {
+        background: #333;
+    }
+    
+    th {
+        color: #e0e0e0;
+    }
+    
+    td {
+        border-bottom-color: #333;
+    }
+    
+    tbody tr:hover {
+        background: #333;
+    }
+}
