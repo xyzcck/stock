@@ -40,36 +40,7 @@
 
 <!-- 公共组件脚本 -->
 <script type="module">
-  // 侧边栏交互
-  window.toggleMenu = function(link) {
-    const parent = link.closest('.sidebar-dropdown');
-    const dropdown = parent.querySelector('.dropdown-content');
-
-    // 关闭其他菜单的逻辑
-    document.querySelectorAll('.dropdown-content.show').forEach(openDropdown => {
-      if (openDropdown !== dropdown) {
-        openDropdown.classList.remove('show');
-        openDropdown.previousElementSibling.querySelector('i').classList.remove('active');
-      }
-    });
-
-    // 切换当前菜单
-    dropdown.classList.toggle('show');
-    link.querySelector('i').classList.toggle('active');
-
-    // 点击外部关闭逻辑
-    const clickHandler = e => {
-      if (!parent.contains(e.target)) {
-        dropdown.classList.remove('show');
-        link.querySelector('i').classList.remove('active');
-        document.removeEventListener('click', clickHandler);
-      }
-    };
-
-    if (dropdown.classList.contains('show')) {
-      document.addEventListener('click', clickHandler);
-    }
-  }
+  // 侧边栏交互已由 sidebar.html 处理
 </script>
 
 <!-- 错误监控 -->

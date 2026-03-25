@@ -68,20 +68,39 @@ body {
     margin-left: 0;
 }
 
-.dropdown-toggle.active i {
-    transform: rotate(180deg);
+.dropdown-toggle i {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    margin-left: 0;
+    transition: transform 0.3s ease;
+}
+
+.dropdown-toggle i:last-child.active {
+    transform: translateY(-50%) rotate(180deg);
+}
+
+.sidebar-dropdown.open > .dropdown-toggle i {
+    transform: translateY(-50%) rotate(180deg);
 }
 .dropdown-content {
     max-height: 0;
     opacity: 0;
+    overflow: hidden;
     transition: all 0.3s ease-in-out;
-    position: static; /* 移除absolute定位 */
+    position: static;
     box-shadow: none;
     background-color: #444;
     padding-left: 15px;
 }
 .dropdown-content.show {
-    max-height: 500px; /* 根据实际内容高度调整 */
+    max-height: 500px;
+    opacity: 1;
+}
+
+.sidebar-dropdown.open > .dropdown-content {
+    max-height: 500px;
     opacity: 1;
 }
 
