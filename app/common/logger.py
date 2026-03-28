@@ -13,10 +13,10 @@ logger.setLevel(logging.INFO)
 # 创建一个handler，用于写入日志文件，每天滚动一次
 # host_os = get_host_os()
 host_os = platform.system()
-if host_os == 'Linux':
-    handler = TimedRotatingFileHandler(f'/opt/project/stock/logs/info.{datetime.date.today()}.log',when='midnight',interval=1,backupCount=7)
-else:
-    handler = TimedRotatingFileHandler(f'D:/yangkang/stock/logs/info.{datetime.date.today()}.log',when='D',interval=1,backupCount=7)
+import os
+log_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), 'logs')
+os.makedirs(log_dir, exist_ok=True)
+handler = TimedRotatingFileHandler(f'{log_dir}/info.{datetime.date.today()}.log',when='D',interval=1,backupCount=7)
 handler.setLevel(logging.INFO)
 
 # 创建一个formatter，并设置handler使用该formatter
